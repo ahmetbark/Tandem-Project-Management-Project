@@ -6,15 +6,12 @@ Tandem, ekiplerin projelerini, görevlerini, teslimlerini ve bütçelerini tek b
 
 Kullanıcılar hesap açabilir, giriş yapabilir ve **My Projects** ekranından proje oluşturabilir. Proje sayfasında açıklama, yönetici, başlangıç ve bitiş tarihleri ile ekip üyeleri görünür. Projeyi oluşturan kişi o projenin yöneticisi olur ve kayıtlı kullanıcıları e-posta adresleriyle ekleyebilir. Aynı kişi başka bir projede üye olabilir.
 
-Beş modülün sayfaları proje menüsünden açılır. Modül sayfalarında geliştirme kapsamı yer alır.
+## Modüller
 
-| Modül | Planlanan işlevler |
-| --- | --- |
-| [Planlama](planning.php) | Proje bilgilerini düzenleme, kilometre taşı ekleme ve durum güncelleme |
-| [Görevler](tasks.php) | Görev oluşturma ve atama, üye ve durum filtreleri, geciken görev takibi |
-| [Teslimler](deliverables.php) | Görevlere 5 MB’a kadar PDF, JPG veya PNG ekleme, indirme ve yönetici incelemesi |
-| [Bütçe](budget.php) | Bütçe belirleme, masrafları kategoriye göre takip etme ve kalan bütçeyi TRY cinsinden gösterme |
-| [Raporlar](reports.php) | Görev durumları, gecikmeler, tamamlanan kilometre taşları ve bütçe özeti |
+- [Planning](planning.php) ekranında yönetici proje bilgilerini düzenler ve kilometre taşlarını takip eder.
+- [Tasks](tasks.php) ekranında yönetici başlık, üye ve son tarih seçerek görev oluşturur. Tüm üyeler görevleri görür. Görev durumunu yönetici veya görevin atandığı kişi değiştirebilir.
+- [Deliverables](deliverables.php) ekranında üyeler bir görev seçerek PDF, JPG veya PNG yükler (en fazla 5 MB). Yönetici teslimi onaylayabilir veya düzeltme isteyebilir.
+- Budget ve Reports henüz taslak aşamasında.
 
 ## XAMPP ile kurulum
 
@@ -32,4 +29,4 @@ Beş modülün sayfaları proje menüsünden açılır. Modül sayfalarında gel
 
 - [auth.php](auth.php) kayıt, giriş ve çıkışı yönetir. [index.php](index.php) proje listesini ve yeni proje formunu, [project.php](project.php) proje özetini ve üye ekleme formunu içerir.
 - Modül sayfalarında `require_project($db)` oturum ve proje üyeliğini kontrol eder. Yönetici işlemlerinde sunucu tarafında `is_manager($project)` kontrolünü kullanın. POST formlarına `form_token()` ekleyin ve isteği `check_form_token()` ile doğrulayın.
-- Rapor ekranı mevcut görev, kilometre taşı ve masraf kayıtlarından hesaplanacak. JavaScript ve jQuery kullanımı modüllerin form ve filtre ihtiyaçlarına göre eklenecek.
+- Dosya yükleme için PHP fileinfo etkin olmalı. 5 MB dosya için upload_max_filesize en az 5M, post_max_size ise 5M üzerinde olmalı. Apache'de uploads/.htaccess doğrudan erişimi engeller. Dosyaları Deliverables ekranından indirin.
