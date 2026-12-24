@@ -39,6 +39,15 @@ page_top('Project overview', $project);
     <dt>Start date</dt><dd><?= e($project['start_date']) ?></dd>
     <dt>Deadline</dt><dd><?= e($project['deadline']) ?></dd>
 </dl>
+<?php require 'summary.php'; ?>
+<section>
+    <h2>Upcoming tasks</h2>
+    <?php if (!$next): ?><p>No upcoming tasks.</p><?php endif; ?>
+    <?php foreach ($next as $item): ?>
+        <p><?= $item['deadline'] ?> · <?= e($item['title']) ?></p>
+    <?php endforeach; ?>
+    <a href="tasks.php?id=<?= $projectId ?>">All tasks</a>
+</section>
 <section>
     <h2>Team members</h2>
     <ul>

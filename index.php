@@ -41,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$query = $db->prepare('SELECT p.id, p.name, p.deadline
+$query = $db->prepare('SELECT p.id, p.name, p.start_date, p.deadline, p.manager_id
     FROM projects p JOIN project_members pm ON pm.project_id = p.id
     WHERE pm.user_id = ? ORDER BY p.deadline');
 $query->execute([$userId]);
@@ -49,16 +49,22 @@ $projects = $query->fetchAll();
 page_top('My Projects');
 ?>
 <?php if ($projects): ?>
-    <ul>
+    <table>
+        <tr><th>Project</th><th>Your role</th><th>Start date</th><th>Deadline</th></tr>
         <?php foreach ($projects as $project): ?>
-            <li><a href="project.php?id=<?= (int) $project['id'] ?>"><?= e($project['name']) ?></a> · <?= e($project['deadline']) ?></li>
+            <tr>
+                <td><a href="project.php?id=<?= (int) $project['id'] ?>"><?= e($project['name']) ?></a></td>
+                <td><?= is_manager($project) ? 'Manager' : 'Member' ?></td>
+                <td><?= e($project['start_date']) ?></td>
+                <td><?= e($project['deadline']) ?></td>
+            </tr>
         <?php endforeach; ?>
-    </ul>
+    </table>
 <?php else: ?>
     <p>You have no projects yet.</p>
 <?php endif; ?>
-<section>
-    <h2>New project</h2>
+<details <?= (!$projects || $error) ? 'open' : '' ?>>
+    <summary>New project</summary>
     <?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
     <form method="post">
         <?= form_token() ?>
@@ -68,5 +74,5 @@ page_top('My Projects');
         <label>Deadline <input type="date" name="deadline" value="<?= e($deadline) ?>" required></label>
         <button>Create project</button>
     </form>
-</section>
+</details>
 <?php page_bottom(); ?>

@@ -1,32 +1,11 @@
-# Tandem · Proje Yönetim Platformu
+# Tandem | MIS327 Group 5
 
-Tandem, ekiplerin projelerini, görevlerini, teslimlerini ve bütçelerini tek bir yerden takip etmesi için geliştirilen bir **MIS327 Web Teknolojileri** projesidir. Uygulama PHP, MySQL/MariaDB, HTML ve CSS kullanır.
+Local demonstration with XAMPP (PHP 8, Apache, MariaDB).
 
-## Mevcut sürüm
+1. Copy group5 to C:\xampp\htdocs\group5. Keep both .htaccess files.
+2. Start Apache and MySQL. In phpMyAdmin, import database.sql once on a fresh installation. It creates the group5 database. If group5 already contains work, back it up first and use a separate installation for testing.
+3. Open http://localhost/group5/ and sign in with username abc and password abc. This account is only for the local demonstration.
+4. Create a project. To test collaboration, register a second account using an email and at least eight password characters. Log back in as abc and add the new email in Overview.
+5. Create a milestone and assign a task. The member can update the task, submit a PDF, JPG or PNG up to 5 MB and record expenses. The manager reviews submissions and sets the budget. Reports update when opened.
 
-Kullanıcılar hesap açabilir, giriş yapabilir ve **My Projects** ekranından proje oluşturabilir. Proje sayfasında açıklama, yönetici, başlangıç ve bitiş tarihleri ile ekip üyeleri görünür. Projeyi oluşturan kişi o projenin yöneticisi olur ve kayıtlı kullanıcıları e-posta adresleriyle ekleyebilir. Aynı kişi başka bir projede üye olabilir.
-
-## Modüller
-
-- [Planning](planning.php) ekranında yönetici proje bilgilerini düzenler ve kilometre taşlarını takip eder.
-- [Tasks](tasks.php) ekranında yönetici başlık, üye ve son tarih seçerek görev oluşturur. Tüm üyeler görevleri görür. Görev durumunu yönetici veya görevin atandığı kişi değiştirebilir.
-- [Deliverables](deliverables.php) ekranında üyeler bir görev seçerek PDF, JPG veya PNG yükler (en fazla 5 MB). Yönetici teslimi onaylayabilir veya düzeltme isteyebilir.
-- Budget ve Reports henüz taslak aşamasında.
-
-## XAMPP ile kurulum
-
-1. Bu repoyu GitHub’dan **Code → Download ZIP** ile indirin ve arşivi açın.
-2. İçinde `index.php` ve `database.sql` bulunan klasörü XAMPP’in `htdocs` dizinine `tandem` adıyla kopyalayın. Windows’ta örnek konum `C:\xampp\htdocs\tandem`.
-3. XAMPP Control Panel’den **Apache** ve **MySQL** servislerini başlatın.
-4. [phpMyAdmin](http://localhost/phpmyadmin/) ana ekranındaki **Import** sekmesinden [database.sql](database.sql) dosyasını içe aktarın. Dosya `group5` veritabanını ve gerekli tabloları oluşturur.
-5. [Tandem’i açın](http://localhost/tandem/) ve **Create an account** ile kayıt olun. MySQL kullanıcı adınız veya parolanız XAMPP varsayılanlarından farklıysa bağlantı ayarlarını [bootstrap.php](bootstrap.php) dosyasında güncelleyin.
-
-## Temel kullanım
-
-İki hesap açın. İlk hesapla **My Projects** üzerinden bir proje oluşturun. Proje sayfasında ikinci hesabın e-postasını girip **Add member** düğmesine basın. İkinci hesapla giriş yaptığınızda proje **My Projects** ekranında görünür.
-
-## Geliştirici notları
-
-- [auth.php](auth.php) kayıt, giriş ve çıkışı yönetir. [index.php](index.php) proje listesini ve yeni proje formunu, [project.php](project.php) proje özetini ve üye ekleme formunu içerir.
-- Modül sayfalarında `require_project($db)` oturum ve proje üyeliğini kontrol eder. Yönetici işlemlerinde sunucu tarafında `is_manager($project)` kontrolünü kullanın. POST formlarına `form_token()` ekleyin ve isteği `check_form_token()` ile doğrulayın.
-- Dosya yükleme için PHP fileinfo etkin olmalı. 5 MB dosya için upload_max_filesize en az 5M, post_max_size ise 5M üzerinde olmalı. Apache'de uploads/.htaccess doğrudan erişimi engeller. Dosyaları Deliverables ekranından indirin.
+bootstrap.php uses the XAMPP database defaults (127.0.0.1, root, empty password). Adjust these values for a different local configuration. Enable pdo_mysql and fileinfo. Allow Apache to read .htaccess and write to uploads. Keep upload_max_filesize at least 5M and post_max_size above 5M. Do not deploy this demo on the public internet.

@@ -1,5 +1,6 @@
 <?php
 session_start();
+date_default_timezone_set('Europe/Istanbul');
 
 // XAMPP local defaults. Change these if your database setup is different.
 $db = new PDO('mysql:host=127.0.0.1;dbname=group5;charset=utf8mb4', 'root', '', [
@@ -105,7 +106,7 @@ function page_top(string $title, ?array $project = null): void
                     'reports.php' => 'Reports',
                 ];
                 foreach ($links as $file => $label): ?>
-                    <a href="<?= e($file) ?>?id=<?= (int) $project['id'] ?>"><?= e($label) ?></a>
+                    <a <?= basename($_SERVER["SCRIPT_NAME"]) === $file ? 'aria-current="page"' : "" ?> href="<?= e($file) ?>?id=<?= (int) $project['id'] ?>"><?= e($label) ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
@@ -117,3 +118,5 @@ function page_bottom(): void
 {
     echo '</main></body></html>';
 }
+
+

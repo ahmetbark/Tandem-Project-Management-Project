@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS deliverables (
     original_filename VARCHAR(255) NOT NULL,
     uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     status ENUM('pending', 'approved', 'needs_revision') NOT NULL DEFAULT 'pending',
-    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE RESTRICT,
     FOREIGN KEY (uploader_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
@@ -74,3 +74,8 @@ CREATE TABLE IF NOT EXISTS expenses (
     FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
     FOREIGN KEY (recorded_by) REFERENCES users(id)
 ) ENGINE=InnoDB;
+
+-- Local classroom demo only. Never overwrite an existing account.
+INSERT INTO users (name, email, password_hash)
+SELECT 'Group 5', 'abc@group5.test', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE email='abc@group5.test');

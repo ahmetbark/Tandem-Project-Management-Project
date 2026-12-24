@@ -1,16 +1,48 @@
-* { box-sizing: border-box; }
-body { margin: 0; color: #1e2832; background: #f7f8fa; font: 16px/1.5 system-ui, sans-serif; }
-header { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem max(1rem, calc((100% - 52rem) / 2)); background: white; border-bottom: 1px solid #dbe0e6; }
-.brand { font-weight: 700; font-size: 1.15rem; }
-a { color: #124e8b; }
-main { max-width: 54rem; margin: 1.5rem auto; padding: 0 1rem 2rem; }
-nav { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-section { margin-top: 1.5rem; }
-form { display: grid; gap: 0.75rem; max-width: 28rem; }
-form.inline { display: inline; margin-left: auto; }
-label { display: grid; gap: 0.2rem; }
-input, textarea, button { font: inherit; padding: 0.45rem 0.65rem; border: 1px solid #7e8a97; border-radius: 0.25rem; }
-button { justify-self: start; background: #173b61; color: white; cursor: pointer; }
-dt { font-weight: 600; }
-dd { margin: 0 0 0.5rem; }
-[role="alert"] { color: #96292a; }
+* { box-sizing: border-box; border-radius: 0; }
+body { margin: 0; color: #242424; background: white; font: 15px/1.5 Arial, sans-serif; accent-color: #ac1926; }
+header { display: flex; align-items: center; justify-content: center; gap: 1.5rem; padding: .8rem max(1rem, (100% - 60rem) / 2); border-bottom: 1px solid #ccc; }
+a { color: #292929; text-underline-offset: 3px; }
+.brand { font: bold 1.6rem Georgia, serif; letter-spacing: -.06rem; color: #a31720; text-decoration: none; }
+main { text-align: center; max-width: 62rem; padding: 0 1rem 3rem; margin: 1.6rem auto; overflow-x: auto; }
+body:not(:has(header form)) main { max-width: 25rem; margin-top: 8vh; }
+nav, .filters { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.2rem; }
+nav { border-bottom: 1px solid #ccc; }
+nav a { padding: .35rem 0; text-decoration: none; border-bottom: 3px solid transparent; }
+nav a[aria-current] { border-color: #ac1926; font-weight: bold; }
+
+dl, ul { width: fit-content; margin-inline: auto; text-align: left; }
+section > label { justify-items: center; }
+main > form > button, section > form > button, details > form > button { justify-self: center; }
+h1 { font-size: 1.65rem; letter-spacing: -.04rem; margin: 1.4rem 0 1rem; }
+h2, h3, summary { font-size: 1.1rem; font-weight: bold; margin: 0 0 .75rem; }
+section, details { border-top: 1px solid #ccc; margin-top: 1.6rem; padding-top: 1rem; overflow-x: auto; }
+summary { cursor: pointer; width: fit-content; margin-inline: auto; }
+dl { display: grid; grid-template-columns: 7rem auto; gap: .3rem; }
+dt { color: #606060; }
+dd { margin: 0; }
+ul { padding-left: 1.1rem; }
+form { display: grid; gap: .8rem; max-width: 30rem; margin: 1rem auto; text-align: left; }
+form.inline { margin: 0; }
+.filters { max-width: none; gap: .6rem; }
+label { display: grid; gap: .2rem; min-width: 0; }
+input, textarea, select, button { font: inherit; min-width: 0; max-width: 100%; padding: .4rem .6rem; background: white; border: 1px solid #999; }
+:focus-visible { outline: 2px solid #ac1926; outline-offset: 2px; }
+button { justify-self: start; cursor: pointer; padding-inline: 1rem; color: white; background: #ac1926; border-color: #ac1926; }
+.inline button, td button, .filters button { background: white; border-color: #aaa; color: #222; }
+button.danger, [role="alert"], a:hover, summary:hover { color: #a31720; }
+button:hover { background: #80101b; border-color: #80101b; color: white; }
+progress { width: 100%; max-width: 30rem; height: .5rem; appearance: none; border: none; }
+progress::-webkit-progress-bar { background: #eee; }
+progress::-webkit-progress-value { background: #ac1926; }
+table { width: 100%; border: 0; border-collapse: collapse; margin: .75rem 0; }
+td, th { text-align: left; padding: .65rem; border: 0; border-bottom: 1px solid #ddd; }
+th { background: #f3f3f2; font-size: .88rem; }
+td { min-width: 6rem; }
+td form { gap: .3rem; margin: .25rem 0; }
+td button, td select { font-size: .85rem; padding: .3rem .5rem; }
+p, li, td { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+    header, nav { gap: .75rem; flex-wrap: wrap; }
+    .inline button { padding: .3rem; }
+}
+

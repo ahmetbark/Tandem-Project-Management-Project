@@ -19,7 +19,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     // Only the project manager can create and assign tasks.
-    if ($action === 'create' && $manager) {
+    $taskId = (int) ($_POST['task_id'] ?? 0);
+    if ($action === 'delete' && $manager) {
+        $query = $db->prepare('DELETE FROM tasks WHERE id = ? AND project_id = ?
+                               AND NOT EXISTS (SELECT 1 FROM deliverables WHERE task_id = tasks.id)');
+        $query->execute([$taskId, $projectId]);
+        if ($query->rowCount()) go('tasks.php?id=' . $projectId);
+        $error = 'Cannot delete a missing task or a task with attached files.';
+    } elseif (($action === 'create' || $action === 'edit') && $manager) {
         $title = trim($_POST['title'] ?? '');
         $assignee = filter_input(INPUT_POST, 'assignee_id', FILTER_VALIDATE_INT);
         $deadline = $_POST['deadline'] ?? '';
@@ -29,9 +36,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             || !$date || $date->format('Y-m-d') !== $deadline || $deadline < '1000-01-01') {
             $error = 'Enter a valid title, project member and deadline.';
         } else {
-            $query = $db->prepare("INSERT INTO tasks (project_id, title, description, assignee_id, deadline)
+            if ($action === 'edit') {
+                $query = $db->prepare('UPDATE tasks SET title=?, assignee_id=?, deadline=? WHERE id=? AND project_id=?');
+                $query->execute([$title, $assignee, $deadline, $taskId, $projectId]);
+            } else {
+                $query = $db->prepare("INSERT INTO tasks (project_id, title, description, assignee_id, deadline)
                 VALUES (?, ?, '', ?, ?)");
-            $query->execute([$projectId, $title, $assignee, $deadline]);
+                $query->execute([$projectId, $title, $assignee, $deadline]);
+            }
             go('tasks.php?id=' . $projectId);
         }
     } elseif ($action === 'update') {
@@ -56,6 +68,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $query = $db->prepare('SELECT * FROM tasks WHERE project_id = ? ORDER BY deadline, id');
 $query->execute([$projectId]);
 $tasks = $query->fetchAll();
+$edit = null;
+foreach ($tasks as $row) {
+    if ($manager && $row['id'] == ($_GET['edit'] ?? 0)) $edit = $row;
+}
+$statusFilter = $_GET['status'] ?? '';
+$memberFilter = $_GET['member'] ?? '';
 page_top('Tasks', $project);
 ?>
 
@@ -64,32 +82,61 @@ page_top('Tasks', $project);
 <?php endif; ?>
 
 <?php if ($manager): ?>
-    <h2>New task</h2>
+    <h2><?= $edit ? 'Edit task' : 'New task' ?></h2>
     <form method="post">
         <?= form_token() ?>
-        <label>Title <input name="title" maxlength="150" required></label>
+        <input type="hidden" name="task_id" value="<?= $edit['id'] ?? 0 ?>">
+        <label>Title <input value="<?= e($edit['title'] ?? '') ?>" name="title" maxlength="150" required></label>
         <label>Assign to
             <select name="assignee_id" required>
                 <option value="">Choose a member</option>
                 <?php foreach ($members as $id => $name): ?>
-                    <option value="<?= (int) $id ?>"><?= e($name) ?></option>
+                    <option value="<?= (int) $id ?>" <?= ($edit['assignee_id'] ?? 0) == $id ? 'selected' : '' ?>><?= e($name) ?></option>
                 <?php endforeach; ?>
             </select>
         </label>
-        <label>Deadline <input type="date" name="deadline" required></label>
-        <button name="action" value="create">Add task</button>
+        <label>Deadline <input type="date" name="deadline" value="<?= $edit['deadline'] ?? '' ?>" required></label>
+        <button name="action" value="<?= $edit ? 'edit' : 'create' ?>"><?= $edit ? 'Save changes' : 'Add task' ?></button>
+        <?php if ($edit): ?><a href="?id=<?= $projectId ?>">Cancel</a><?php endif; ?>
     </form>
 <?php endif; ?>
 
+<section id="list">
 <h2>Project tasks</h2>
-<?php if (!$tasks): ?>
-    <p>No tasks yet.</p>
-<?php endif; ?>
-
-<?php foreach ($tasks as $task): ?>
-    <section>
-        <h3><?= e($task['title']) ?></h3>
-        <p><?= e($members[$task['assignee_id']] ?? 'Unassigned') ?> · Due <?= e($task['deadline']) ?></p>
+<form class="filters" method="get" action="#list">
+    <input type="hidden" name="id" value="<?= $projectId ?>">
+    <select name="status" aria-label="Status">
+        <option value="">All statuses</option>
+        <?php foreach ($statuses as $key => $label): ?>
+            <option value="<?= $key ?>" <?= $statusFilter === $key ? 'selected' : '' ?>><?= $label ?></option>
+        <?php endforeach; ?>
+    </select>
+    <select name="member" aria-label="Member">
+        <option value="">All members</option>
+        <?php foreach ($members as $id => $name): ?>
+            <option value="<?= $id ?>" <?= $memberFilter == $id ? 'selected' : '' ?>><?= e($name) ?></option>
+        <?php endforeach; ?>
+    </select>
+    <button>Filter</button>
+</form>
+<table>
+<tr><th>Task</th><th>Member</th><th>Deadline</th><th>Status</th><?php if ($manager): ?><th>Actions</th><?php endif; ?></tr>
+<?php
+$shown = 0;
+foreach ($tasks as $task):
+    if ($statusFilter && $task['status'] !== $statusFilter) continue;
+    if ($memberFilter && $task['assignee_id'] != $memberFilter) continue;
+    $shown++;
+?>
+<tr>
+    <td><?= e($task['title']) ?></td>
+    <td><?= e($members[$task['assignee_id']] ?? 'Unassigned') ?></td>
+    <td><?= $task['deadline'] ?>
+        <?php if ($task['deadline'] < date('Y-m-d') && $task['status'] !== 'completed'): ?>
+            <strong role="alert">Overdue</strong>
+        <?php endif; ?>
+    </td>
+    <td>
         <?php if ($manager || (int) $task['assignee_id'] === $userId): ?>
             <form method="post">
                 <?= form_token() ?>
@@ -108,6 +155,20 @@ page_top('Tasks', $project);
         <?php else: ?>
             <p>Status · <?= e($statuses[$task['status']]) ?></p>
         <?php endif; ?>
-    </section>
+    </td>
+    <?php if ($manager): ?>
+    <td>
+        <a href="?id=<?= $projectId ?>&edit=<?= $task['id'] ?>">Edit</a>
+        <form method="post" onsubmit="return confirm('Delete this task?')">
+            <?= form_token() ?>
+            <input type="hidden" name="task_id" value="<?= $task['id'] ?>">
+            <button class="danger" name="action" value="delete">Delete</button>
+        </form>
+    </td>
+    <?php endif; ?>
+</tr>
 <?php endforeach; ?>
+</table>
+<?php if (!$shown): ?><p>No matching tasks.</p><?php endif; ?>
+</section>
 <?php page_bottom(); ?>

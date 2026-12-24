@@ -296,7 +296,7 @@ page_top('Deliverables', $project);
             <?php foreach ($deliverables as $item): ?>
 
                 <tr>
-                    <td><?= e($item['title']) ?></td>
+                    <td><?= e($item['title']) ?><br><?= e($item['description']) ?></td>
                     <td><?= e($item['task_title']) ?></td>
                     <td><?= e($item['uploader_name']) ?></td>
                     <td><?= e($item['uploaded_at']) ?></td>
@@ -365,3 +365,4 @@ page_top('Deliverables', $project);
 </section>
 
 <?php page_bottom(); ?>
+

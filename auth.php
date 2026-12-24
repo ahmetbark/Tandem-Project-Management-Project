@@ -39,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } else {
+        if ($email === 'abc') $email = 'abc@group5.test';
         $query = $db->prepare('SELECT id, password_hash FROM users WHERE email = ?');
         $query->execute([$email]);
         $user = $query->fetch();
@@ -64,7 +65,7 @@ page_top($register ? 'Create an account' : 'Log in');
     <?php if ($register): ?>
         <label>Name <input name="name" maxlength="100" autocomplete="name" required></label>
     <?php endif; ?>
-    <label>Email <input type="email" name="email" maxlength="150" autocomplete="username" required></label>
+    <label><?= $register ? 'Email' : 'Email or username' ?> <input type="<?= $register ? 'email' : 'text' ?>" name="email" maxlength="150" autocomplete="username" required></label>
     <label>Password <input type="password" name="password" autocomplete="<?= $register ? 'new-password' : 'current-password' ?>" required></label>
     <button><?= $register ? 'Register' : 'Log in' ?></button>
 </form>
