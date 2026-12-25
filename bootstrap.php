@@ -9,6 +9,17 @@ $db = new PDO('mysql:host=127.0.0.1;dbname=group5;charset=utf8mb4', 'root', '', 
     PDO::ATTR_EMULATE_PREPARES => false,
 ]);
 
+// All project dates must be real calendar dates in YYYY-MM-DD format.
+function valid_date(string $value): bool
+{
+    if (strlen($value) !== 10 || $value < '1000-01-01') {
+        return false;
+    }
+
+    $date = DateTime::createFromFormat('Y-m-d', $value);
+    return $date && $date->format('Y-m-d') === $value;
+}
+
 function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');

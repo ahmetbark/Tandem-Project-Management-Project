@@ -50,111 +50,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'upload') {
-
-        $taskId = filter_var(
-            $_POST['task_id'] ?? '',
-            FILTER_VALIDATE_INT
-        );
-
+        $taskId = filter_input(INPUT_POST, 'task_id', FILTER_VALIDATE_INT);
         $title = trim($_POST['title'] ?? '');
         $description = trim($_POST['description'] ?? '');
+        $file = $_FILES['file'] ?? null;
 
-        $query = $db->prepare(
-            'SELECT id FROM tasks
-             WHERE id = ? AND project_id = ?'
-        );
-
+        $query = $db->prepare('SELECT id FROM tasks WHERE id = ? AND project_id = ?');
         $query->execute([$taskId, $projectId]);
 
-        if (
-            !$taskId ||
-            !$query->fetch() ||
-            $title === '' ||
-            strlen($title) > 150
-        ) {
+        if (!$taskId || !$query->fetch() || $title === '' || strlen($title) > 150) {
             $error = 'Please enter valid information.';
-        } elseif (
-            !isset($_FILES['file']) ||
-            $_FILES['file']['error'] !== UPLOAD_ERR_OK
-        ) {
+        } elseif (!$file || $file['error'] !== UPLOAD_ERR_OK) {
             $error = 'Please select a valid file.';
+        } elseif ($file['size'] > 5 * 1024 * 1024) {
+            $error = 'File size must not exceed 5 MB.';
         } else {
-
-            $uploadedFile = $_FILES['file'];
-
-            if ($uploadedFile['size'] > 5 * 1024 * 1024) {
-                $error = 'File size must not exceed 5 MB.';
-            } else {
-
-                $extension = strtolower(
-                    pathinfo($uploadedFile['name'], PATHINFO_EXTENSION)
-                );
-
-                $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                $mimeType = finfo_file($finfo, $uploadedFile['tmp_name']);
-
-                $allowedTypes = [
-                    'pdf' => 'application/pdf',
-                    'jpg' => 'image/jpeg',
-                    'jpeg' => 'image/jpeg',
-                    'png' => 'image/png'
-                ];
-
-                if (
-                    !isset($allowedTypes[$extension]) ||
-                    $allowedTypes[$extension] !== $mimeType
-                ) {
-                    $error = 'Only PDF, JPG and PNG files are allowed.';
-                } else {
-
-                    $uploadDirectory = __DIR__ . '/uploads/deliverables/';
-
-                    if (
-                        !is_dir($uploadDirectory) &&
-                        !mkdir($uploadDirectory, 0755, true)
-                    ) {
-                        $error = 'Upload folder could not be created.';
-                    } else {
-
-                        $newFilename = bin2hex(random_bytes(16))
-                            . '.' . $extension;
-
-                        $relativePath = 'uploads/deliverables/' . $newFilename;
-
-                        if (
-                            move_uploaded_file(
-                                $uploadedFile['tmp_name'],
-                                __DIR__ . '/' . $relativePath
-                            )
-                        ) {
-
-                            $query = $db->prepare(
-                                'INSERT INTO deliverables
-                                 (task_id, uploader_id, title, description,
-                                  file_path, original_filename)
-                                 VALUES (?, ?, ?, ?, ?, ?)'
-                            );
-
-                            $query->execute([
-                                $taskId,
-                                $userId,
-                                $title,
-                                $description,
-                                $relativePath,
-                                basename($uploadedFile['name'])
-                            ]);
-
-                            go('deliverables.php?id=' . $projectId);
-
-                        } else {
-                            $error = 'File upload failed.';
-                        }
-                    }
-                }
+            // Check both the file extension and the actual content.
+            $types = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg',
+                      'jpeg' => 'image/jpeg', 'png' => 'image/png'];
+            $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+            $mime = mime_content_type($file['tmp_name']);
+            if (!isset($types[$extension]) || $mime !== $types[$extension]) {
+                $error = 'Only PDF, JPG and PNG files are allowed.';
             }
         }
-    }
 
+        if (!$error) {
+            $folder = __DIR__ . '/uploads/deliverables/';
+            if (!is_dir($folder) && !mkdir($folder, 0755, true)) {
+                $error = 'Upload folder could not be created.';
+            }
+        }
+
+        if (!$error) {
+            // Store the file under a unique name and keep its original name for downloads.
+            $filename = bin2hex(random_bytes(16)) . '.' . $extension;
+            $path = 'uploads/deliverables/' . $filename;
+            if (move_uploaded_file($file['tmp_name'], __DIR__ . '/' . $path)) {
+                $query = $db->prepare('INSERT INTO deliverables
+                    (task_id, uploader_id, title, description, file_path, original_filename)
+                    VALUES (?, ?, ?, ?, ?, ?)');
+                $query->execute([$taskId, $userId, $title, $description, $path, basename($file['name'])]);
+                go('deliverables.php?id=' . $projectId);
+            }
+            $error = 'File upload failed.';
+        }
+    }
     elseif ($action === 'update_status') {
 
         if (!is_manager($project)) {
@@ -162,21 +103,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit('Only the project manager can review files.');
         }
 
-        $fileId = filter_var(
-            $_POST['file_id'] ?? '',
-            FILTER_VALIDATE_INT
-        );
-
+        $fileId = filter_input(INPUT_POST, 'file_id', FILTER_VALIDATE_INT);
         $status = $_POST['status'] ?? '';
-
-        if (
-            !$fileId ||
-            !in_array(
-                $status,
-                ['pending', 'approved', 'needs_revision'],
-                true
-            )
-        ) {
+        $allowed = ['pending', 'approved', 'needs_revision'];
+        if (!$fileId || !in_array($status, $allowed, true)) {
             $error = 'Invalid review information.';
         } else {
 

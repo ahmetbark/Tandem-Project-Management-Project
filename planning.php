@@ -5,16 +5,6 @@ $project = require_project($db);
 $projectId = (int) $project['id'];
 $error = '';
 
-$dateIsValid = static function (string $date): bool {
-    if (!preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $date)) {
-        return false;
-    }
-
-    [$year, $month, $day] = array_map('intval', explode('-', $date));
-
-    return checkdate($month, $day, $year);
-};
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_form_token();
 
@@ -35,8 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (
             $name === '' ||
             strlen($name) > 150 ||
-            !$dateIsValid($startDate) ||
-            !$dateIsValid($deadline) ||
+            !valid_date($startDate) ||
+            !valid_date($deadline) ||
             $deadline < $startDate
         ) {
             $error = 'Please enter valid project information.';
@@ -67,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (
             $title === '' ||
             strlen($title) > 150 ||
-            !$dateIsValid($targetDate)
+            !valid_date($targetDate)
         ) {
             $error = 'Please enter a valid milestone name and date.';
         } else {

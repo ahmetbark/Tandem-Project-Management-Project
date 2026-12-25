@@ -15,14 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $start = $_POST['start_date'] ?? '';
     $deadline = $_POST['deadline'] ?? '';
 
-    $dateIsValid = static function (string $date): bool {
-        if (!preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $date)) {
-            return false;
-        }
-        [$year, $month, $day] = array_map('intval', explode('-', $date));
-        return checkdate($month, $day, $year);
-    };
-    if ($name === '' || strlen($name) > 150 || !$dateIsValid($start) || !$dateIsValid($deadline) || $deadline < $start) {
+    if ($name === '' || strlen($name) > 150 || !valid_date($start) || !valid_date($deadline) || $deadline < $start) {
         $error = 'Enter a project name and a deadline on or after the start date.';
     } else {
         $db->beginTransaction();

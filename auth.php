@@ -56,7 +56,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     go('index.php');
 }
 
-page_top($register ? 'Create an account' : 'Log in');
+if ($register) {
+    $title = 'Create an account';
+    $emailLabel = 'Email';
+    $emailType = 'email';
+    $passwordMode = 'new-password';
+    $button = 'Register';
+} else {
+    $title = 'Log in';
+    $emailLabel = 'Email or username';
+    $emailType = 'text';
+    $passwordMode = 'current-password';
+    $button = 'Log in';
+}
+page_top($title);
 ?>
 <?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
 <?php if (!$register && isset($_GET['registered'])): ?><p>Account created. You can log in now.</p><?php endif; ?>
@@ -65,9 +78,13 @@ page_top($register ? 'Create an account' : 'Log in');
     <?php if ($register): ?>
         <label>Name <input name="name" maxlength="100" autocomplete="name" required></label>
     <?php endif; ?>
-    <label><?= $register ? 'Email' : 'Email or username' ?> <input type="<?= $register ? 'email' : 'text' ?>" name="email" maxlength="150" autocomplete="username" required></label>
-    <label>Password <input type="password" name="password" autocomplete="<?= $register ? 'new-password' : 'current-password' ?>" required></label>
-    <button><?= $register ? 'Register' : 'Log in' ?></button>
+    <label><?= $emailLabel ?> <input type="<?= $emailType ?>" name="email" maxlength="150" autocomplete="username" required></label>
+    <label>Password <input type="password" name="password" autocomplete="<?= $passwordMode ?>" required></label>
+    <button><?= $button ?></button>
 </form>
-<p><a href="<?= $register ? 'auth.php' : 'auth.php?mode=register' ?>"><?= $register ? 'Log in' : 'Create an account' ?></a></p>
+<?php if ($register): ?>
+    <p><a href="auth.php">Log in</a></p>
+<?php else: ?>
+    <p><a href="auth.php?mode=register">Create an account</a></p>
+<?php endif; ?>
 <?php page_bottom(); ?>

@@ -29,9 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $description = trim($_POST['description'] ?? '');
         $category = $_POST['category'] ?? '';
         $date = $_POST['expense_date'] ?? '';
-        $day = DateTime::createFromFormat('Y-m-d', $date);
-        if (!$validAmount || $amount <= 0 || !$day || $day->format('Y-m-d') !== $date
-            || $date < '1000-01-01' || !in_array($category, $categories, true)
+        if (!$validAmount || $amount <= 0 || !valid_date($date) || !in_array($category, $categories, true)
             || $title === '' || strlen($title) > 150 || strlen($description) > 5000) {
             $error = 'Check the title, amount, date and category.';
         } elseif ($action === 'add') {

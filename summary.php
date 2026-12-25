@@ -11,10 +11,13 @@ $tasks = $query->fetchAll();
 $counts = ['todo' => 0, 'in_progress' => 0, 'completed' => 0];
 $overdue = 0;
 $next = [];
+$today = date('Y-m-d');
 foreach ($tasks as $task) {
     $counts[$task['status']]++;
-    if ($task['status'] === 'completed') continue;
-    if ($task['deadline'] < date('Y-m-d')) {
+    if ($task['status'] === 'completed') {
+        continue;
+    }
+    if ($task['deadline'] < $today) {
         $overdue++;
     } elseif (count($next) < 3) {
         $next[] = $task;
@@ -22,13 +25,16 @@ foreach ($tasks as $task) {
 }
 $total = count($tasks);
 $done = $counts['completed'];
-$percent = $total ? round(100 * $done / $total) : 0;
+$percent = 0;
+if ($total > 0) {
+    $percent = round(100 * $done / $total);
+}
 ?>
 <section>
     <strong>Remaining budget: <?= number_format($remaining, 2) ?> TRY</strong>
     <p>Spent <?= number_format($spent, 2) ?> of <?= number_format($project['total_budget'], 2) ?> TRY</p>
     <?php if ($remaining < 0): ?><p role="alert">Budget exceeded</p><?php endif; ?>
-    <label>Tasks completed: <?= $done ?> of <?= $total ?> (<?= $percent ?>%) · Overdue: <?= $overdue ?>
+    <label>Tasks completed: <?= $done ?> of <?= $total ?> (<?= $percent ?>%) Â· Overdue: <?= $overdue ?>
         <progress max="100" value="<?= $percent ?>"></progress>
     </label>
 </section>

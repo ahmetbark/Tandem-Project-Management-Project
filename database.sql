@@ -79,3 +79,27 @@ CREATE TABLE IF NOT EXISTS expenses (
 INSERT INTO users (name, email, password_hash)
 SELECT 'Group 5', 'abc@group5.test', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE email='abc@group5.test');
+-- Add a classroom example only when the project and member are both new.
+START TRANSACTION;
+SET @manager = (SELECT id FROM users WHERE email = 'abc@group5.test');
+SET @demo = NOT EXISTS (SELECT 1 FROM projects)
+    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'member@group5.test');
+INSERT INTO users (name,email,password_hash)
+SELECT 'Demo Member','member@group5.test','$2y$10$AdAn0/cgwItN1t8puEwfwOue50pROoCJ86remKlx7IHuXmMOeh0U.' WHERE @demo;
+SET @member = LAST_INSERT_ID();
+INSERT INTO projects (manager_id,name,description,start_date,deadline,total_budget)
+SELECT @manager,'Campus Film Night','Organize a screening for students.',CURDATE()-INTERVAL 7 DAY,CURDATE()+INTERVAL 14 DAY,10000 WHERE @demo;
+SET @project = LAST_INSERT_ID();
+INSERT INTO project_members SELECT @project,@manager WHERE @demo;
+INSERT INTO project_members SELECT @project,@member WHERE @demo;
+INSERT INTO milestones (project_id,title,target_date,status)
+SELECT @project,'Venue confirmed',CURDATE()-INTERVAL 3 DAY,'completed' WHERE @demo
+UNION ALL SELECT @project,'Opening night',CURDATE()+INTERVAL 14 DAY,'pending' WHERE @demo;
+INSERT INTO tasks (project_id,assignee_id,title,description,deadline,status)
+SELECT @project,@manager,'Book auditorium','',CURDATE()-INTERVAL 3 DAY,'completed' WHERE @demo
+UNION ALL SELECT @project,@member,'Design poster','',CURDATE()+INTERVAL 3 DAY,'in_progress' WHERE @demo
+UNION ALL SELECT @project,@manager,'Confirm projector','',CURDATE()-INTERVAL 1 DAY,'todo' WHERE @demo;
+INSERT INTO expenses (project_id,recorded_by,title,amount,expense_date,category,description)
+SELECT @project,@manager,'Venue deposit',3000,CURDATE()-INTERVAL 3 DAY,'Services','' WHERE @demo
+UNION ALL SELECT @project,@member,'Microphone rental',500,CURDATE(),'Equipment','' WHERE @demo;
+COMMIT;

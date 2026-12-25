@@ -30,10 +30,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $title = trim($_POST['title'] ?? '');
         $assignee = filter_input(INPUT_POST, 'assignee_id', FILTER_VALIDATE_INT);
         $deadline = $_POST['deadline'] ?? '';
-        $date = DateTime::createFromFormat('Y-m-d', $deadline);
 
         if ($title === '' || strlen($title) > 150 || !isset($members[$assignee])
-            || !$date || $date->format('Y-m-d') !== $deadline || $deadline < '1000-01-01') {
+            || !valid_date($deadline)) {
             $error = 'Enter a valid title, project member and deadline.';
         } else {
             if ($action === 'edit') {
@@ -103,6 +102,7 @@ page_top('Tasks', $project);
 
 <section id="list">
 <h2>Project tasks</h2>
+<label>Search task titles <input type="search" id="search"></label>
 <form class="filters" method="get" action="#list">
     <input type="hidden" name="id" value="<?= $projectId ?>">
     <select name="status" aria-label="Status">
@@ -128,7 +128,7 @@ foreach ($tasks as $task):
     if ($memberFilter && $task['assignee_id'] != $memberFilter) continue;
     $shown++;
 ?>
-<tr>
+<tr class="task">
     <td><?= e($task['title']) ?></td>
     <td><?= e($members[$task['assignee_id']] ?? 'Unassigned') ?></td>
     <td><?= $task['deadline'] ?>
@@ -153,7 +153,7 @@ foreach ($tasks as $task):
                 <button name="action" value="update">Update status</button>
             </form>
         <?php else: ?>
-            <p>Status · <?= e($statuses[$task['status']]) ?></p>
+            <p>Status Â· <?= e($statuses[$task['status']]) ?></p>
         <?php endif; ?>
     </td>
     <?php if ($manager): ?>
@@ -169,6 +169,22 @@ foreach ($tasks as $task):
 </tr>
 <?php endforeach; ?>
 </table>
-<?php if (!$shown): ?><p>No matching tasks.</p><?php endif; ?>
+<p id="empty" <?= $shown ? 'hidden' : '' ?>>No matching tasks.</p>
+<script src="jquery.min.js"></script>
+<script>
+$("#search").on("input", function () {
+    let search = $(this).val().trim().toLowerCase();
+    let matches = 0;
+
+    $(".task").each(function () {
+        let title = $(this).find("td:first").text().toLowerCase();
+        let match = title.includes(search);
+        $(this).toggle(match);
+        if (match) matches++;
+    });
+
+    $("#empty").prop("hidden", matches > 0);
+});
+</script>
 </section>
 <?php page_bottom(); ?>
