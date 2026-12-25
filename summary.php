@@ -5,22 +5,21 @@ $query->execute([$projectId]);
 $spent = $query->fetchColumn();
 $remaining = round($project['total_budget'] - $spent, 2);
 
-$query = $db->prepare('SELECT title, deadline, status FROM tasks WHERE project_id = ? ORDER BY deadline');
+$query = $db->prepare('SELECT id, assignee_id, title, deadline, status FROM tasks WHERE project_id = ? ORDER BY deadline, id');
 $query->execute([$projectId]);
 $tasks = $query->fetchAll();
 $counts = ['todo' => 0, 'in_progress' => 0, 'completed' => 0];
 $overdue = 0;
-$next = [];
+$columns = ['todo' => [], 'in_progress' => [], 'completed' => []];
 $today = date('Y-m-d');
 foreach ($tasks as $task) {
+    $columns[$task['status']][] = $task;
     $counts[$task['status']]++;
     if ($task['status'] === 'completed') {
         continue;
     }
     if ($task['deadline'] < $today) {
         $overdue++;
-    } elseif (count($next) < 3) {
-        $next[] = $task;
     }
 }
 $total = count($tasks);
@@ -34,7 +33,7 @@ if ($total > 0) {
     <strong>Remaining budget: <?= number_format($remaining, 2) ?> TRY</strong>
     <p>Spent <?= number_format($spent, 2) ?> of <?= number_format($project['total_budget'], 2) ?> TRY</p>
     <?php if ($remaining < 0): ?><p role="alert">Budget exceeded</p><?php endif; ?>
-    <label>Tasks completed: <?= $done ?> of <?= $total ?> (<?= $percent ?>%) Â· Overdue: <?= $overdue ?>
+    <label>Tasks completed: <?= $done ?> of <?= $total ?> (<?= $percent ?>%) <span>Overdue: <?= $overdue ?></span>
         <progress max="100" value="<?= $percent ?>"></progress>
     </label>
 </section>

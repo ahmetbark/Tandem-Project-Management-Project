@@ -56,6 +56,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $query = $db->prepare('UPDATE tasks SET status = ?
                 WHERE id = ? AND project_id = ? AND (assignee_id = ? OR ? = 1)');
             $query->execute([$status, $taskId, $projectId, $userId, (int) $manager]);
+            if (($_POST['from'] ?? '') === 'board') {
+                go('project.php?id=' . $projectId);
+            }
             go('tasks.php?id=' . $projectId);
         }
     } else {
@@ -153,7 +156,7 @@ foreach ($tasks as $task):
                 <button name="action" value="update">Update status</button>
             </form>
         <?php else: ?>
-            <p>Status Â· <?= e($statuses[$task['status']]) ?></p>
+            <p>Status: <?= e($statuses[$task['status']]) ?></p>
         <?php endif; ?>
     </td>
     <?php if ($manager): ?>

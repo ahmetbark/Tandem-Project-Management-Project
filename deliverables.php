@@ -43,6 +43,17 @@ if (isset($_GET['download'])) {
     exit;
 }
 
+// The same task list controls the form and the upload permission.
+$sql = 'SELECT id, title FROM tasks WHERE project_id = ?';
+$params = [$projectId];
+if (!is_manager($project)) {
+    $sql .= ' AND assignee_id = ?';
+    $params[] = $userId;
+}
+$query = $db->prepare($sql . ' ORDER BY title');
+$query->execute($params);
+$tasks = $query->fetchAll(PDO::FETCH_KEY_PAIR);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     check_form_token();
@@ -55,10 +66,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $description = trim($_POST['description'] ?? '');
         $file = $_FILES['file'] ?? null;
 
-        $query = $db->prepare('SELECT id FROM tasks WHERE id = ? AND project_id = ?');
-        $query->execute([$taskId, $projectId]);
+        if (!isset($tasks[$taskId])) {
+            http_response_code(403);
+            exit('You cannot upload files for this task.');
+        }
 
-        if (!$taskId || !$query->fetch() || $title === '' || strlen($title) > 150) {
+        if ($title === '' || strlen($title) > 150) {
             $error = 'Please enter valid information.';
         } elseif (!$file || $file['error'] !== UPLOAD_ERR_OK) {
             $error = 'Please select a valid file.';
@@ -129,15 +142,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $query = $db->prepare(
-    'SELECT id, title FROM tasks
-     WHERE project_id = ?
-     ORDER BY title'
-);
-
-$query->execute([$projectId]);
-$tasks = $query->fetchAll();
-
-$query = $db->prepare(
     'SELECT d.*, t.title AS task_title, u.name AS uploader_name
      FROM deliverables d
      JOIN tasks t ON t.id = d.task_id
@@ -159,6 +163,9 @@ page_top('Deliverables', $project);
 <section>
     <h2>Upload a Deliverable</h2>
 
+    <?php if (!$tasks): ?>
+        <p><?= is_manager($project) ? 'Create a task before uploading a file.' : 'You have no assigned tasks.' ?></p>
+    <?php else: ?>
     <form method="post" enctype="multipart/form-data">
 
         <?= form_token() ?>
@@ -170,9 +177,9 @@ page_top('Deliverables', $project);
             <select name="task_id" required>
                 <option value="">Choose a task</option>
 
-                <?php foreach ($tasks as $task): ?>
-                    <option value="<?= (int) $task['id'] ?>">
-                        <?= e($task['title']) ?>
+                <?php foreach ($tasks as $id => $taskTitle): ?>
+                    <option value="<?= (int) $id ?>">
+                        <?= e($taskTitle) ?>
                     </option>
                 <?php endforeach; ?>
 
@@ -202,6 +209,7 @@ page_top('Deliverables', $project);
         <button type="submit">Upload File</button>
 
     </form>
+    <?php endif; ?>
 </section>
 
 <section>

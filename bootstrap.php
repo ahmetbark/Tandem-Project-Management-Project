@@ -83,13 +83,19 @@ function is_manager(array $project): bool
 
 function page_top(string $title, ?array $project = null): void
 {
+    global $db;
+    if (isset($_SESSION['user_id'])) {
+        $query = $db->prepare('SELECT name FROM users WHERE id = ?');
+        $query->execute([$_SESSION['user_id']]);
+        $userName = $query->fetchColumn();
+    }
     ?>
     <!doctype html>
     <html lang="en">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title><?= e($title) ?> · Tandem</title>
+        <title><?= e($title) ?> - Tandem</title>
         <link rel="stylesheet" href="style.css">
     </head>
     <body>
@@ -97,6 +103,12 @@ function page_top(string $title, ?array $project = null): void
         <a class="brand" href="index.php">Tandem</a>
         <?php if (isset($_SESSION['user_id'])): ?>
             <a href="index.php">My Projects</a>
+            <span class="account">
+                Signed in as <strong><?= e($userName) ?></strong>
+                <?php if ($project): ?>
+                    (<?= is_manager($project) ? 'Manager' : 'Member' ?>)
+                <?php endif; ?>
+            </span>
             <form class="inline" action="auth.php" method="post">
                 <?= form_token() ?>
                 <button name="action" value="logout">Log out</button>

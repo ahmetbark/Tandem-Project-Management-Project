@@ -14,3 +14,4 @@ bootstrap.php uses the XAMPP database defaults (127.0.0.1, root, empty password)
 A fresh import includes Campus Film Night. Log in as abc / abc (manager) or member@group5.test / member123 (member). The sample is skipped if projects or the demo member already exist. At import, 1 of 3 tasks is complete, one is overdue and 6,500 TRY remains. Upload a PDF to Design poster as the member, then review it as the manager. Task completion and file approval are independent.
 
 Task title search runs offline with the bundled jQuery 3.6.3 (MIT, see jquery-LICENSE.txt). It searches the currently filtered rows.
+Members can upload only to their assigned tasks. Managers can upload to any task in their project. All project members can view and download project files.
