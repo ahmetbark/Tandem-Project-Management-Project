@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS expenses (
 
 -- Local classroom demo only. Never overwrite an existing account.
 INSERT INTO users (name, email, password_hash)
-SELECT 'Group 5', 'abc@group5.test', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
+SELECT 'Demo User', 'abc@group5.test', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE email='abc@group5.test');
 -- Add a classroom example only when the project and member are both new.
 START TRANSACTION;
