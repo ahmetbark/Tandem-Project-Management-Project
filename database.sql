@@ -75,11 +75,10 @@ CREATE TABLE IF NOT EXISTS expenses (
     FOREIGN KEY (recorded_by) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
--- Local classroom demo only. Never overwrite an existing account.
 INSERT INTO users (name, username, password_hash)
 SELECT 'Demo User', 'abc', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='abc');
--- Add a classroom example only when the project and member are both new.
+
 START TRANSACTION;
 SET @manager = (SELECT id FROM users WHERE username = 'abc');
 SET @demo = NOT EXISTS (SELECT 1 FROM projects)
