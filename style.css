@@ -181,3 +181,25 @@ td p { margin: .35rem 0; white-space: pre-wrap; }
     .report tr, .report-columns { break-inside: avoid; }
     .report progress { print-color-adjust: exact; }
 }
+
+/* Task board status colors */
+.lane:nth-child(1) h3 {
+    background: #f3f3f2;
+}
+
+.lane:nth-child(2) h3 {
+    background: #fff3d6;
+    color: #956500;
+}
+
+.lane:nth-child(3) h3 {
+    background: #e4f3e7;
+    color: #287542;
+}
+
+/* Overdue task highlight */
+.lane article:has(time strong) {
+    background-color: #fff0f0;
+    border-left: 3px solid #ac1926;
+    padding-left: 10px;
+}
