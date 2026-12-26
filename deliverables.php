@@ -1,3 +1,4 @@
+
 <?php
 require 'bootstrap.php';
 
@@ -45,11 +46,14 @@ if (isset($_GET['download'])) {
 
 $filter = filter_input(INPUT_GET, 'task', FILTER_VALIDATE_INT);
 $returnUrl = 'deliverables.php?id=' . $projectId;
+
 if (isset($_GET['task'])) {
     $returnUrl .= '&task=' . $filter;
+
     $query = $db->prepare('SELECT title FROM tasks WHERE id = ? AND project_id = ?');
     $query->execute([$filter, $projectId]);
     $taskName = $query->fetchColumn();
+
     if ($taskName === false) {
         http_response_code(404);
         exit('Task not found in this project.');
@@ -58,14 +62,17 @@ if (isset($_GET['task'])) {
 
 $sql = 'SELECT id, title FROM tasks WHERE project_id = ?';
 $params = [$projectId];
+
 if (!$manager) {
     $sql .= ' AND assignee_id = ?';
     $params[] = $userId;
 }
+
 if ($filter) {
     $sql .= ' AND id = ?';
     $params[] = $filter;
 }
+
 $query = $db->prepare($sql . ' ORDER BY title');
 $query->execute($params);
 $tasks = $query->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -90,37 +97,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Enter a title up to 150 characters.';
         } elseif (!$file || $file['error'] !== UPLOAD_ERR_OK) {
             $error = 'Choose a file to upload.';
-        } elseif ($file['size'] > 5 * 1024 * 1024) {
-            $error = 'File size must not exceed 5 MB.';
+        } elseif ($file['size'] > 50 * 1024 * 1024) {
+            $error = 'File size must not exceed 50 MB.';
         } else {
-            // The extension alone can be misleading.
-            $types = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg',
-                      'jpeg' => 'image/jpeg', 'png' => 'image/png'];
+            $types = [
+                'pdf' => ['application/pdf'],
+                'jpg' => ['image/jpeg'],
+                'jpeg' => ['image/jpeg'],
+                'png' => ['image/png'],
+                'zip' => ['application/zip', 'application/x-zip-compressed']
+            ];
+
             $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             $mime = mime_content_type($file['tmp_name']);
-            if (!isset($types[$extension]) || $mime !== $types[$extension]) {
-                $error = 'Only PDF, JPG and PNG files are allowed.';
+
+            if (!isset($types[$extension]) || !in_array($mime, $types[$extension], true)) {
+                $error = 'Only PDF, JPG, PNG and ZIP files are allowed.';
             }
         }
 
         if (!$error) {
             $folder = __DIR__ . '/uploads/deliverables/';
+
             if (!is_dir($folder) && !mkdir($folder, 0755, true)) {
                 $error = 'Upload folder could not be created.';
             }
         }
 
         if (!$error) {
-            // Avoid overwriting files with the same name.
             $filename = bin2hex(random_bytes(16)) . '.' . $extension;
             $path = 'uploads/deliverables/' . $filename;
+
             if (move_uploaded_file($file['tmp_name'], __DIR__ . '/' . $path)) {
                 $query = $db->prepare('INSERT INTO deliverables
                     (task_id, uploader_id, title, description, file_path, original_filename)
                     VALUES (?, ?, ?, ?, ?, ?)');
-                $query->execute([$taskId, $userId, $title, $description, $path, basename($file['name'])]);
+
+                $query->execute([
+                    $taskId,
+                    $userId,
+                    $title,
+                    $description,
+                    $path,
+                    basename($file['name'])
+                ]);
+
                 go($returnUrl);
             }
+
             $error = 'File upload failed.';
         }
     } elseif ($action === 'update_status') {
@@ -131,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $fileId = filter_input(INPUT_POST, 'file_id', FILTER_VALIDATE_INT);
         $status = $_POST['status'] ?? '';
+
         if (!$fileId || !is_string($status) || !isset($choices[$status])) {
             $error = 'Invalid review information.';
         } else {
@@ -140,6 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  SET d.status = ?
                  WHERE d.id = ? AND t.project_id = ?'
             );
+
             $query->execute([$status, $fileId, $projectId]);
 
             go($returnUrl);
@@ -157,7 +183,9 @@ $query = $db->prepare(
 );
 
 $query->execute([$projectId]);
+
 $deliverables = [];
+
 foreach ($query as $row) {
     if (!$filter || $row['task_id'] == $filter) {
         $deliverables[] = $row;
@@ -166,9 +194,11 @@ foreach ($query as $row) {
 
 page_top('Deliverables', $project);
 ?>
+
 <?php if ($error): ?>
     <p role="alert"><?= e($error) ?></p>
 <?php endif; ?>
+
 <?php if ($filter): ?>
     <p>Task: <strong><?= e($taskName) ?></strong></p>
     <a href="deliverables.php?id=<?= $projectId ?>">View all project files</a>
@@ -176,45 +206,58 @@ page_top('Deliverables', $project);
 
 <section>
     <h2>Upload file</h2>
+
     <?php if ($filter && !$tasks): ?>
         <p>Only the assigned member or the manager can upload to this task.</p>
     <?php elseif (!$tasks): ?>
         <p><?= $manager ? 'Create a task before uploading a file.' : 'You have no assigned tasks.' ?></p>
     <?php else: ?>
+
         <form method="post" enctype="multipart/form-data">
             <?= form_token() ?>
+
             <input type="hidden" name="action" value="upload">
+
             <label>
                 Task
                 <select name="task_id" required>
                     <option value="">Choose a task</option>
+
                     <?php foreach ($tasks as $id => $taskTitle): ?>
                         <option value="<?= (int) $id ?>" <?= $filter ? 'selected' : '' ?>>
                             <?= e($taskTitle) ?>
                         </option>
                     <?php endforeach; ?>
+
                 </select>
             </label>
+
             <label>
                 Title
                 <input type="text" name="title" maxlength="150" required>
             </label>
+
             <label>
                 Description
                 <textarea name="description" rows="3"></textarea>
             </label>
+
             <label>
-                File (PDF, JPG or PNG, up to 5 MB)
-                <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+                File (PDF, JPG, PNG or ZIP, up to 50 MB)
+                <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.zip" required>
             </label>
+
             <button>Upload</button>
         </form>
+
     <?php endif; ?>
 </section>
 
 <section>
     <h2>Project files</h2>
+
     <?php if ($deliverables): ?>
+
         <table>
             <tr>
                 <th>Title</th>
@@ -224,23 +267,33 @@ page_top('Deliverables', $project);
                 <th>File</th>
                 <th>Status</th>
             </tr>
+
             <?php foreach ($deliverables as $item): ?>
                 <tr>
-                    <td><?= e($item['title']) ?><br><?= e($item['description']) ?></td>
+                    <td>
+                        <?= e($item['title']) ?><br>
+                        <?= e($item['description']) ?>
+                    </td>
+
                     <td><?= e($item['task_title']) ?></td>
                     <td><?= e($item['uploader_name']) ?></td>
                     <td><?= e($item['uploaded_at']) ?></td>
+
                     <td>
                         <a href="deliverables.php?id=<?= $projectId ?>&download=<?= (int) $item['id'] ?>">
                             Download
                         </a>
                     </td>
+
                     <td>
                         <?php if ($manager): ?>
+
                             <form method="post">
                                 <?= form_token() ?>
+
                                 <input type="hidden" name="action" value="update_status">
                                 <input type="hidden" name="file_id" value="<?= (int) $item['id'] ?>">
+
                                 <select name="status" aria-label="Status for <?= e($item['title']) ?>">
                                     <?php foreach ($choices as $value => $label): ?>
                                         <option value="<?= $value ?>" <?= $item['status'] === $value ? 'selected' : '' ?>>
@@ -248,17 +301,26 @@ page_top('Deliverables', $project);
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+
                                 <button>Update</button>
                             </form>
+
                         <?php else: ?>
+
                             <?= $choices[$item['status']] ?>
+
                         <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
+
         </table>
+
     <?php else: ?>
+
         <p>No files yet.</p>
+
     <?php endif; ?>
 </section>
+
 <?php page_bottom(); ?>
