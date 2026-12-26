@@ -2,19 +2,17 @@
 session_start();
 date_default_timezone_set('Europe/Istanbul');
 
-// XAMPP local defaults. Change these if your database setup is different.
 $db = new PDO('mysql:host=127.0.0.1;dbname=group5;charset=utf8mb4', 'root', '', [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES => false,
 ]);
 
-// Upgrade older XAMPP installations once. Fresh installs already use usernames.
+// Older installations used email addresses.
 if ($db->query("SHOW COLUMNS FROM users LIKE 'email'")->fetch()) {
     require 'upgrade.php';
 }
 
-// A deleted account must sign in again, even if the browser kept its session.
 if (isset($_SESSION['user_id'])) {
     $query = $db->prepare('SELECT name, username FROM users WHERE id = ?');
     $query->execute([$_SESSION['user_id']]);
@@ -26,7 +24,20 @@ if (isset($_SESSION['user_id'])) {
     }
 }
 
-// All project dates must be real calendar dates in YYYY-MM-DD format.
+$statuses = ['todo' => 'To do', 'in_progress' => 'In progress', 'completed' => 'Completed'];
+
+function is_overdue($task)
+{
+    return $task['status'] !== 'completed' && $task['deadline'] < date('Y-m-d');
+}
+
+function total_spent($db, $projectId)
+{
+    $query = $db->prepare('SELECT SUM(amount) FROM expenses WHERE project_id = ?');
+    $query->execute([$projectId]);
+    return (float) $query->fetchColumn();
+}
+
 function valid_date(string $value): bool
 {
     if (strlen($value) !== 10 || $value < '1000-01-01') {
@@ -51,6 +62,7 @@ function project_members(PDO $db, int $projectId): array
     return $query->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
+// Escape user input before displaying it in HTML.
 function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -70,6 +82,7 @@ function require_login(): int
     return (int) $_SESSION['user_id'];
 }
 
+// A form and its session must have the same token.
 function form_token(): string
 {
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
@@ -126,7 +139,7 @@ function page_top(string $title, ?array $project = null): void
     </head>
     <body>
     <header>
-        <a class="brand" href="index.php"><img src="images/logo.png" alt="Tandem" height="36"></a>
+        <a href="index.php"><img src="images/logo.png" alt="Tandem" height="36"></a>
         <?php if (isset($_SESSION['user_id'])): ?>
             <a href="index.php">My Projects</a>
             <span class="account">
@@ -141,11 +154,12 @@ function page_top(string $title, ?array $project = null): void
             </form>
         <?php endif; ?>
     </header>
-    <main>
+    <main class="<?= isset($account) ? 'site' : 'login' ?>">
         <?php if ($project): ?>
             <p><strong><?= e($project['name']) ?></strong></p>
             <nav aria-label="Project">
                 <?php
+                $currentPage = basename($_SERVER["SCRIPT_NAME"]);
                 $links = [
                     'project.php' => 'Overview',
                     'planning.php' => 'Planning',
@@ -155,7 +169,8 @@ function page_top(string $title, ?array $project = null): void
                     'reports.php' => 'Reports',
                 ];
                 foreach ($links as $file => $label): ?>
-                    <a <?= basename($_SERVER["SCRIPT_NAME"]) === $file ? 'aria-current="page"' : "" ?> href="<?= e($file) ?>?id=<?= (int) $project['id'] ?>"><?= e($label) ?></a>
+                    <a <?= $currentPage === $file ? 'aria-current="page"' : "" ?>
+                       href="<?= e($file) ?>?id=<?= (int) $project['id'] ?>"><?= e($label) ?></a>
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
@@ -167,5 +182,3 @@ function page_bottom(): void
 {
     echo '</main></body></html>';
 }
-
-

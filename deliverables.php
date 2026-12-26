@@ -4,10 +4,11 @@ require 'bootstrap.php';
 $project = require_project($db);
 $projectId = (int) $project['id'];
 $userId = (int) $_SESSION['user_id'];
+$manager = is_manager($project);
+$choices = ['pending' => 'Pending', 'approved' => 'Approved', 'needs_revision' => 'Needs revision'];
 $error = '';
 
 if (isset($_GET['download'])) {
-
     $fileId = filter_var($_GET['download'], FILTER_VALIDATE_INT);
 
     $query = $db->prepare(
@@ -16,7 +17,6 @@ if (isset($_GET['download'])) {
          JOIN tasks t ON t.id = d.task_id
          WHERE d.id = ? AND t.project_id = ?'
     );
-
     $query->execute([$fileId, $projectId]);
     $file = $query->fetch();
 
@@ -44,7 +44,9 @@ if (isset($_GET['download'])) {
 }
 
 $filter = filter_input(INPUT_GET, 'task', FILTER_VALIDATE_INT);
+$returnUrl = 'deliverables.php?id=' . $projectId;
 if (isset($_GET['task'])) {
+    $returnUrl .= '&task=' . $filter;
     $query = $db->prepare('SELECT title FROM tasks WHERE id = ? AND project_id = ?');
     $query->execute([$filter, $projectId]);
     $taskName = $query->fetchColumn();
@@ -57,7 +59,7 @@ if (isset($_GET['task'])) {
 // The same task list controls the form and the upload permission.
 $sql = 'SELECT id, title FROM tasks WHERE project_id = ?';
 $params = [$projectId];
-if (!is_manager($project)) {
+if (!$manager) {
     $sql .= ' AND assignee_id = ?';
     $params[] = $userId;
 }
@@ -70,7 +72,6 @@ $query->execute($params);
 $tasks = $query->fetchAll(PDO::FETCH_KEY_PAIR);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     check_form_token();
 
     $action = $_POST['action'] ?? '';
@@ -87,13 +88,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($title === '' || strlen($title) > 150) {
-            $error = 'Please enter valid information.';
+            $error = 'Enter a title up to 150 characters.';
         } elseif (!$file || $file['error'] !== UPLOAD_ERR_OK) {
-            $error = 'Please select a valid file.';
+            $error = 'Choose a file to upload.';
         } elseif ($file['size'] > 5 * 1024 * 1024) {
             $error = 'File size must not exceed 5 MB.';
         } else {
-            // Check both the file extension and the actual content.
+            // The extension alone can be misleading.
             $types = ['pdf' => 'application/pdf', 'jpg' => 'image/jpeg',
                       'jpeg' => 'image/jpeg', 'png' => 'image/png'];
             $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
@@ -111,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!$error) {
-            // Store the file under a unique name and keep its original name for downloads.
+            // Avoid overwriting files with the same name.
             $filename = bin2hex(random_bytes(16)) . '.' . $extension;
             $path = 'uploads/deliverables/' . $filename;
             if (move_uploaded_file($file['tmp_name'], __DIR__ . '/' . $path)) {
@@ -119,39 +120,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     (task_id, uploader_id, title, description, file_path, original_filename)
                     VALUES (?, ?, ?, ?, ?, ?)');
                 $query->execute([$taskId, $userId, $title, $description, $path, basename($file['name'])]);
-                go('deliverables.php?id=' . $projectId . ($filter ? '&task=' . $filter : ''));
+                go($returnUrl);
             }
             $error = 'File upload failed.';
         }
-    }
-    elseif ($action === 'update_status') {
-
-        if (!is_manager($project)) {
+    } elseif ($action === 'update_status') {
+        if (!$manager) {
             http_response_code(403);
             exit('Only the project manager can review files.');
         }
 
         $fileId = filter_input(INPUT_POST, 'file_id', FILTER_VALIDATE_INT);
         $status = $_POST['status'] ?? '';
-        $allowed = ['pending', 'approved', 'needs_revision'];
-        if (!$fileId || !in_array($status, $allowed, true)) {
+        if (!$fileId || !is_string($status) || !isset($choices[$status])) {
             $error = 'Invalid review information.';
         } else {
-
             $query = $db->prepare(
                 'UPDATE deliverables d
                  JOIN tasks t ON t.id = d.task_id
                  SET d.status = ?
                  WHERE d.id = ? AND t.project_id = ?'
             );
+            $query->execute([$status, $fileId, $projectId]);
 
-            $query->execute([
-                $status,
-                $fileId,
-                $projectId
-            ]);
-
-            go('deliverables.php?id=' . $projectId . ($filter ? '&task=' . $filter : ''));
+            go($returnUrl);
         }
     }
 }
@@ -175,158 +167,99 @@ foreach ($query as $row) {
 
 page_top('Deliverables', $project);
 ?>
-
 <?php if ($error): ?>
     <p role="alert"><?= e($error) ?></p>
 <?php endif; ?>
-
 <?php if ($filter): ?>
     <p>Task: <strong><?= e($taskName) ?></strong></p>
     <a href="deliverables.php?id=<?= $projectId ?>">View all project files</a>
 <?php endif; ?>
-<section>
-    <h2>Upload a Deliverable</h2>
 
+<section>
+    <h2>Upload file</h2>
     <?php if ($filter && !$tasks): ?>
         <p>Only the assigned member or the manager can upload to this task.</p>
     <?php elseif (!$tasks): ?>
-        <p><?= is_manager($project) ? 'Create a task before uploading a file.' : 'You have no assigned tasks.' ?></p>
+        <p><?= $manager ? 'Create a task before uploading a file.' : 'You have no assigned tasks.' ?></p>
     <?php else: ?>
-    <form method="post" enctype="multipart/form-data">
-
-        <?= form_token() ?>
-
-        <input type="hidden" name="action" value="upload">
-
-        <label>
-            Select Task
-            <select name="task_id" required>
-                <option value="">Choose a task</option>
-
-                <?php foreach ($tasks as $id => $taskTitle): ?>
-                    <option value="<?= (int) $id ?>" <?= $filter ? 'selected' : '' ?>>
-                        <?= e($taskTitle) ?>
-                    </option>
-                <?php endforeach; ?>
-
-            </select>
-        </label>
-
-        <label>
-            Title
-            <input type="text" name="title" maxlength="150" required>
-        </label>
-
-        <label>
-            Description
-            <textarea name="description" rows="3"></textarea>
-        </label>
-
-        <label>
-            Select File (PDF, JPG or PNG - Maximum 5 MB)
-            <input
-                type="file"
-                name="file"
-                accept=".pdf,.jpg,.jpeg,.png"
-                required
-            >
-        </label>
-
-        <button type="submit">Upload File</button>
-
-    </form>
+        <form method="post" enctype="multipart/form-data">
+            <?= form_token() ?>
+            <input type="hidden" name="action" value="upload">
+            <label>
+                Task
+                <select name="task_id" required>
+                    <option value="">Choose a task</option>
+                    <?php foreach ($tasks as $id => $taskTitle): ?>
+                        <option value="<?= (int) $id ?>" <?= $filter ? 'selected' : '' ?>>
+                            <?= e($taskTitle) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label>
+                Title
+                <input type="text" name="title" maxlength="150" required>
+            </label>
+            <label>
+                Description
+                <textarea name="description" rows="3"></textarea>
+            </label>
+            <label>
+                File (PDF, JPG or PNG, up to 5 MB)
+                <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+            </label>
+            <button>Upload</button>
+        </form>
     <?php endif; ?>
 </section>
 
 <section>
-    <h2>Project Files</h2>
-
+    <h2>Project files</h2>
     <?php if ($deliverables): ?>
-
-        <table border="1">
+        <table>
             <tr>
                 <th>Title</th>
                 <th>Task</th>
                 <th>Uploader</th>
-                <th>Upload Date</th>
+                <th>Uploaded</th>
                 <th>File</th>
                 <th>Status</th>
-
-                <?php if (is_manager($project)): ?>
-                    <th>Review</th>
-                <?php endif; ?>
             </tr>
-
             <?php foreach ($deliverables as $item): ?>
-
                 <tr>
                     <td><?= e($item['title']) ?><br><?= e($item['description']) ?></td>
                     <td><?= e($item['task_title']) ?></td>
                     <td><?= e($item['uploader_name']) ?></td>
                     <td><?= e($item['uploaded_at']) ?></td>
-
                     <td>
                         <a href="deliverables.php?id=<?= $projectId ?>&download=<?= (int) $item['id'] ?>">
                             Download
                         </a>
                     </td>
-
-                    <td><?= e(ucwords(str_replace('_', ' ', $item['status']))) ?></td>
-
-                    <?php if (is_manager($project)): ?>
-                        <td>
+                    <td>
+                        <?php if ($manager): ?>
                             <form method="post">
-
                                 <?= form_token() ?>
-
-                                <input
-                                    type="hidden"
-                                    name="action"
-                                    value="update_status"
-                                >
-
-                                <input
-                                    type="hidden"
-                                    name="file_id"
-                                    value="<?= (int) $item['id'] ?>"
-                                >
-
-                                <select name="status">
-                                    <option value="pending"
-                                        <?= $item['status'] === 'pending' ? 'selected' : '' ?>>
-                                        Pending
-                                    </option>
-
-                                    <option value="approved"
-                                        <?= $item['status'] === 'approved' ? 'selected' : '' ?>>
-                                        Approved
-                                    </option>
-
-                                    <option value="needs_revision"
-                                        <?= $item['status'] === 'needs_revision' ? 'selected' : '' ?>>
-                                        Needs Revision
-                                    </option>
+                                <input type="hidden" name="action" value="update_status">
+                                <input type="hidden" name="file_id" value="<?= (int) $item['id'] ?>">
+                                <select name="status" aria-label="Status for <?= e($item['title']) ?>">
+                                    <?php foreach ($choices as $value => $label): ?>
+                                        <option value="<?= $value ?>" <?= $item['status'] === $value ? 'selected' : '' ?>>
+                                            <?= $label ?>
+                                        </option>
+                                    <?php endforeach; ?>
                                 </select>
-
-                                <button type="submit">Update</button>
-
+                                <button>Update</button>
                             </form>
-                        </td>
-                    <?php endif; ?>
-
+                        <?php else: ?>
+                            <?= $choices[$item['status']] ?>
+                        <?php endif; ?>
+                    </td>
                 </tr>
-
             <?php endforeach; ?>
-
         </table>
-
     <?php else: ?>
-
-        <p>No files have been uploaded yet.</p>
-
+        <p>No files yet.</p>
     <?php endif; ?>
-
 </section>
-
 <?php page_bottom(); ?>
-

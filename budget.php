@@ -45,7 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $error = 'Enter a valid budget in TRY.';
     }
-    if (!$error) go('budget.php?id=' . $projectId);
+    if (!$error) {
+        go('budget.php?id=' . $projectId);
+    }
 }
 
 $query = $db->prepare('SELECT e.*, u.name FROM expenses e JOIN users u ON u.id = e.recorded_by
@@ -53,13 +55,25 @@ $query = $db->prepare('SELECT e.*, u.name FROM expenses e JOIN users u ON u.id =
 $query->execute([$projectId]);
 $expenses = $query->fetchAll();
 $edit = null;
+$visibleExpenses = [];
 $filter = $_GET['category'] ?? '';
 foreach ($expenses as $row) {
-    if ($manager && $row['id'] == ($_GET['edit'] ?? 0)) $edit = $row;
+    if ($manager && $row['id'] == ($_GET['edit'] ?? 0)) {
+        $edit = $row;
+    }
+    if (!$filter || $filter === $row['category']) {
+        $visibleExpenses[] = $row;
+    }
 }
 page_top('Budget & expenses', $project);
-require 'summary.php';
+$spent = total_spent($db, $projectId);
+$remaining = round($project['total_budget'] - $spent, 2);
 ?>
+<p>Spent <?= number_format($spent, 2) ?> of <?= number_format($project['total_budget'], 2) ?> TRY</p>
+<strong>Remaining budget: <?= number_format($remaining, 2) ?> TRY</strong>
+<?php if ($remaining < 0): ?>
+    <p class="over-budget" role="alert">Budget exceeded by <?= number_format(-$remaining, 2) ?> TRY</p>
+<?php endif; ?>
 <?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
 <?php if ($manager): ?>
 <form method="post">
@@ -104,8 +118,7 @@ require 'summary.php';
     </form>
     <table>
         <tr><th>Date</th><th>Expense</th><th>Category</th><th>TRY</th><th>Added by</th><?php if ($manager): ?><th>Actions</th><?php endif; ?></tr>
-        <?php $shown = 0; foreach ($expenses as $row): ?>
-            <?php if ($filter && $filter !== $row['category']) continue; $shown++; ?>
+        <?php foreach ($visibleExpenses as $row): ?>
             <tr>
                 <td><?= $row['expense_date'] ?></td>
                 <td><?= e($row['title']) ?><br><?= e($row['description']) ?></td>
@@ -125,6 +138,6 @@ require 'summary.php';
             </tr>
         <?php endforeach; ?>
     </table>
-    <?php if (!$shown): ?><p><?= $expenses ? 'No expenses in this category.' : 'No expenses yet. Use the form above to record one.' ?></p><?php endif; ?>
+    <?php if (!$visibleExpenses): ?><p><?= $expenses ? 'No expenses in this category.' : 'No expenses yet.' ?></p><?php endif; ?>
 </section>
 <?php page_bottom(); ?>

@@ -70,12 +70,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$statuses = ['todo' => 'To do', 'in_progress' => 'In progress', 'completed' => 'Done'];
+require 'summary.php';
 page_top('Project overview', $project);
 ?>
 <?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
 <div class="board-summary">
-    <?php require 'summary.php'; ?>
+    <strong><?= $done ?> of <?= $total ?> tasks completed (<?= $percent ?>%)</strong>
+    <span><?= $overdue ?> overdue</span>
+    <?php if ($remaining < 0): ?>
+        <strong role="alert">Budget exceeded by <?= number_format(-$remaining, 2) ?> TRY</strong>
+    <?php else: ?>
+        <span>Remaining budget: <?= number_format($remaining, 2) ?> TRY</span>
+    <?php endif; ?>
 </div>
 <div class="board-heading">
     <h2>Task board</h2>
@@ -84,8 +90,8 @@ page_top('Project overview', $project);
 <div class="board">
     <?php foreach ($statuses as $status => $label): ?>
         <div class="lane">
-            <h3><?= $label ?> (<?= $counts[$status] ?>)</h3>
-            <?php if (!$counts[$status]): ?><p>No tasks</p><?php endif; ?>
+            <h3><?= $label ?> (<?= count($columns[$status]) ?>)</h3>
+            <?php if (empty($columns[$status])): ?><p>No tasks</p><?php endif; ?>
 
             <?php foreach ($columns[$status] as $task): ?>
                 <article>
@@ -93,7 +99,7 @@ page_top('Project overview', $project);
                     <p><?= e($members[$task['assignee_id']] ?? 'Unassigned') ?></p>
                     <a href="deliverables.php?id=<?= $projectId ?>&amp;task=<?= $task['id'] ?>">Files</a>
                     <time datetime="<?= $task['deadline'] ?>">
-                        <?php if ($status !== 'completed' && $task['deadline'] < $today): ?>
+                        <?php if (is_overdue($task)): ?>
                             <strong>Overdue</strong>
                         <?php endif; ?>
                         Due <?= date('d M Y', strtotime($task['deadline'])) ?>
@@ -144,7 +150,6 @@ page_top('Project overview', $project);
         <?php endforeach; ?>
     </ul>
     <?php if ($manager): ?>
-
         <form method="post">
             <?= form_token() ?>
             <label>Username <input name="username" maxlength="31" required></label>

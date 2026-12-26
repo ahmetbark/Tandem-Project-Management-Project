@@ -2,22 +2,25 @@
 require 'bootstrap.php';
 $project = require_project($db);
 $projectId = $project['id'];
-$reportOnly = true;
 require 'summary.php';
 
 $members = project_members($db, $projectId);
-$emptyRow = ['assigned' => 0, 'completed' => 0, 'overdue' => 0];
-$stats = array_fill_keys(array_keys($members), $emptyRow);
+$stats = [];
+$zero = ['assigned' => 0, 'completed' => 0, 'overdue' => 0];
+foreach ($members as $id => $name) {
+    $stats[$id] = $zero;
+}
+
 foreach ($tasks as $task) {
     $id = $task['assignee_id'] ?? 0;
-    if ($id == 0 && !isset($members[0])) {
-        $members[0] = 'Unassigned';
-        $stats[0] = $emptyRow;
+    if (!isset($stats[$id])) {
+        $members[$id] = 'Unassigned';
+        $stats[$id] = $zero;
     }
     $stats[$id]['assigned']++;
     if ($task['status'] === 'completed') {
         $stats[$id]['completed']++;
-    } elseif ($task['deadline'] < $today) {
+    } elseif (is_overdue($task)) {
         $stats[$id]['overdue']++;
     }
 }
@@ -31,22 +34,22 @@ $query = $db->prepare("SELECT COUNT(*) AS total, COUNT(CASE WHEN status = 'compl
                        FROM milestones WHERE project_id = ?");
 $query->execute([$projectId]);
 $milestones = $query->fetch();
-page_top('Project Performance Report', $project);
+page_top('Project performance report', $project);
 ?>
 <article class="report">
     <div class="report-date">
         <time><?= date('d M Y') ?></time>
-        <button type="button" onclick="window.print()">Print Report</button>
+        <button type="button" onclick="window.print()">Print report</button>
     </div>
     <section>
-        <h2>Project Progress</h2>
+        <h2>Project progress</h2>
         <strong><?= $percent ?>% complete</strong>
         <progress aria-label="Task completion" max="100" value="<?= $percent ?>"></progress>
         <p><?= $done ?> of <?= $total ?> tasks completed, <?= $overdue ?> overdue</p>
         <p><?= $milestones['done'] ?> of <?= $milestones['total'] ?> milestones completed</p>
     </section>
     <section>
-        <h2>Team Performance</h2>
+        <h2>Team performance</h2>
         <table>
             <thead><tr><th>Member</th><th>Assigned</th><th>Completed</th><th>Overdue</th></tr></thead>
             <tbody>
@@ -63,7 +66,7 @@ page_top('Project Performance Report', $project);
     </section>
     <div class="report-columns">
         <section>
-            <h2>Budget Summary</h2>
+            <h2>Budget summary</h2>
             <dl>
                 <dt>Total budget</dt><dd><?= number_format($project['total_budget'], 2) ?> TRY</dd>
                 <dt>Spent</dt><dd><?= number_format($spent, 2) ?> TRY</dd>
@@ -72,7 +75,7 @@ page_top('Project Performance Report', $project);
             <?php if ($remaining < 0): ?><strong>Budget exceeded by <?= number_format(-$remaining, 2) ?> TRY</strong><?php endif; ?>
         </section>
         <section>
-            <h2>Deliverable Summary</h2>
+            <h2>Deliverable summary</h2>
             <dl>
                 <dt>Approved</dt><dd><?= $files['approved'] ?? 0 ?></dd>
                 <dt>Pending</dt><dd><?= $files['pending'] ?? 0 ?></dd>
