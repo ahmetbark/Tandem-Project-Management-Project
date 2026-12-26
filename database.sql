@@ -79,6 +79,9 @@ INSERT INTO users (name, username, password_hash)
 SELECT 'Demo User', 'abc', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
 WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='abc');
 
+INSERT INTO users (name, username, password_hash)
+SELECT 'Ceren Ozyigit', 'ozyigit', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='ozyigit');
 START TRANSACTION;
 SET @manager = (SELECT id FROM users WHERE username = 'abc');
 SET @demo = NOT EXISTS (SELECT 1 FROM projects)
@@ -91,6 +94,8 @@ SELECT @manager,'Campus Film Night','Organize a screening for students.',CURDATE
 SET @project = LAST_INSERT_ID();
 INSERT INTO project_members SELECT @project,@manager WHERE @demo;
 INSERT INTO project_members SELECT @project,@member WHERE @demo;
+SET @ozyigit = (SELECT id FROM users WHERE username = 'ozyigit');
+INSERT INTO project_members SELECT @project,@ozyigit WHERE @demo;
 INSERT INTO milestones (project_id,title,target_date,status)
 SELECT @project,'Venue confirmed',CURDATE()-INTERVAL 3 DAY,'completed' WHERE @demo
 UNION ALL SELECT @project,'Opening night',CURDATE()+INTERVAL 14 DAY,'pending' WHERE @demo;
