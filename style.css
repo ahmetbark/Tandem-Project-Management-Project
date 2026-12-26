@@ -51,7 +51,6 @@ dt { color: #606060; }
 dd { margin: 0; }
 ul { padding-left: 1.1rem; }
 
-/* Forms */
 form {
     display: grid;
     gap: .8rem;
@@ -99,7 +98,6 @@ p, li, td { overflow-wrap: anywhere; }
     .inline button { padding: .3rem; }
 }
 
-/* Project overview */
 .account { font-size: .9rem; overflow-wrap: anywhere; }
 .board-summary {
     display: flex;
@@ -161,7 +159,6 @@ p, li, td { overflow-wrap: anywhere; }
 #list > label { margin-top: 1rem; }
 td p { margin: .35rem 0; white-space: pre-wrap; }
 
-/* Performance report */
 .report { text-align: left; max-width: 50rem; margin: auto; }
 .report-date { display: flex; justify-content: space-between; align-items: center; }
 .report section { margin-top: 1rem; }
