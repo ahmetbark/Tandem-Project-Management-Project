@@ -56,7 +56,6 @@ if (isset($_GET['task'])) {
     }
 }
 
-// The same task list controls the form and the upload permission.
 $sql = 'SELECT id, title FROM tasks WHERE project_id = ?';
 $params = [$projectId];
 if (!$manager) {
