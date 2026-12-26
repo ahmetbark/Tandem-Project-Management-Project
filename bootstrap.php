@@ -14,6 +14,18 @@ if ($db->query("SHOW COLUMNS FROM users LIKE 'email'")->fetch()) {
     require 'upgrade.php';
 }
 
+// A deleted account must sign in again, even if the browser kept its session.
+if (isset($_SESSION['user_id'])) {
+    $query = $db->prepare('SELECT name, username FROM users WHERE id = ?');
+    $query->execute([$_SESSION['user_id']]);
+    $account = $query->fetch();
+    if (!$account) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        go('auth.php');
+    }
+}
+
 // All project dates must be real calendar dates in YYYY-MM-DD format.
 function valid_date(string $value): bool
 {
@@ -102,12 +114,7 @@ function is_manager(array $project): bool
 
 function page_top(string $title, ?array $project = null): void
 {
-    global $db;
-    if (isset($_SESSION['user_id'])) {
-        $query = $db->prepare('SELECT name, username FROM users WHERE id = ?');
-        $query->execute([$_SESSION['user_id']]);
-        $account = $query->fetch();
-    }
+    global $account;
     ?>
     <!doctype html>
     <html lang="en">

@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['csrf']);
             go('index.php');
         }
-        $error = 'Username or password is incorrect.';
+        $error = 'Username or password is incorrect. If you are new, create an account first.';
     }
 } elseif (isset($_SESSION['user_id'])) {
     go('index.php');
