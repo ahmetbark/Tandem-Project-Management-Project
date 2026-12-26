@@ -75,27 +75,28 @@ CREATE TABLE IF NOT EXISTS expenses (
     FOREIGN KEY (recorded_by) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
-INSERT INTO users (name, username, password_hash)
-SELECT 'Demo User', 'abc', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
-WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='abc');
-
-INSERT INTO users (name, username, password_hash)
-SELECT 'Ceren Ozyigit', 'ozyigit', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
-WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='ozyigit');
+-- Local classroom accounts only. Importing resets these six passwords.
 START TRANSACTION;
+SET @password = '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC';
+INSERT INTO users (name, username, password_hash) VALUES
+('Demo User','abc',@password),
+('Ahmet Baran Kahraman','ahmet',@password),
+('Ceren Ozyigit','ceren',@password),
+('Talia','talia',@password),
+('Alp','alp',@password),
+('Rana','rana',@password)
+ON DUPLICATE KEY UPDATE password_hash = @password;
+
 SET @manager = (SELECT id FROM users WHERE username = 'abc');
-SET @demo = NOT EXISTS (SELECT 1 FROM projects)
-    AND NOT EXISTS (SELECT 1 FROM users WHERE username = 'member');
-INSERT INTO users (name,username,password_hash)
-SELECT 'Demo Member','member','$2y$10$AdAn0/cgwItN1t8puEwfwOue50pROoCJ86remKlx7IHuXmMOeh0U.' WHERE @demo;
-SET @member = LAST_INSERT_ID();
+SET @member = (SELECT id FROM users WHERE username = 'ahmet');
+SET @demo = NOT EXISTS (SELECT 1 FROM projects WHERE manager_id = @manager AND name = 'Campus Film Night');
 INSERT INTO projects (manager_id,name,description,start_date,deadline,total_budget)
 SELECT @manager,'Campus Film Night','Organize a screening for students.',CURDATE()-INTERVAL 7 DAY,CURDATE()+INTERVAL 14 DAY,10000 WHERE @demo;
-SET @project = LAST_INSERT_ID();
-INSERT INTO project_members SELECT @project,@manager WHERE @demo;
-INSERT INTO project_members SELECT @project,@member WHERE @demo;
-SET @ozyigit = (SELECT id FROM users WHERE username = 'ozyigit');
-INSERT INTO project_members SELECT @project,@ozyigit WHERE @demo;
+SET @project = (SELECT MIN(id) FROM projects WHERE manager_id = @manager AND name = 'Campus Film Night');
+INSERT INTO project_members (project_id,user_id)
+SELECT @project,id FROM users WHERE username IN ('abc','ahmet','ceren','talia','alp','rana')
+ON DUPLICATE KEY UPDATE project_id = @project;
+
 INSERT INTO milestones (project_id,title,target_date,status)
 SELECT @project,'Venue confirmed',CURDATE()-INTERVAL 3 DAY,'completed' WHERE @demo
 UNION ALL SELECT @project,'Opening night',CURDATE()+INTERVAL 14 DAY,'pending' WHERE @demo;
@@ -103,6 +104,14 @@ INSERT INTO tasks (project_id,assignee_id,title,description,deadline,status)
 SELECT @project,@manager,'Book auditorium','',CURDATE()-INTERVAL 3 DAY,'completed' WHERE @demo
 UNION ALL SELECT @project,@member,'Design poster','',CURDATE()+INTERVAL 3 DAY,'in_progress' WHERE @demo
 UNION ALL SELECT @project,@manager,'Confirm projector','',CURDATE()-INTERVAL 1 DAY,'todo' WHERE @demo;
+INSERT INTO tasks (project_id,assignee_id,title,description,deadline,status)
+SELECT @project,id,CASE username
+    WHEN 'ceren' THEN 'Prepare guest list'
+    WHEN 'talia' THEN 'Check sound system'
+    WHEN 'alp' THEN 'Prepare seating plan'
+    WHEN 'rana' THEN 'Prepare feedback form'
+END,'',CURDATE()+INTERVAL 5 DAY,'todo'
+FROM users WHERE @demo AND username IN ('ceren','talia','alp','rana');
 INSERT INTO expenses (project_id,recorded_by,title,amount,expense_date,category,description)
 SELECT @project,@manager,'Venue deposit',3000,CURDATE()-INTERVAL 3 DAY,'Services','' WHERE @demo
 UNION ALL SELECT @project,@member,'Microphone rental',500,CURDATE(),'Equipment','' WHERE @demo;
