@@ -203,3 +203,33 @@ td p { margin: .35rem 0; white-space: pre-wrap; }
     border-left: 3px solid #ac1926;
     padding-left: 10px;
 }
+
+/* Header layout */
+header {
+    justify-content: flex-start;
+    padding: 1rem 3rem;
+    border-bottom: 2px solid #ac1926;
+}
+
+header .account {
+    margin-left: auto;
+}
+
+header a {
+    text-decoration: none;
+}
+
+header a:hover {
+    color: #ac1926;
+}
+
+@media (max-width: 760px) {
+    header {
+        justify-content: center;
+        padding: 1rem;
+    }
+
+    header .account {
+        margin-left: 0;
+    }
+}
