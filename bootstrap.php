@@ -100,7 +100,7 @@ function page_top(string $title, ?array $project = null): void
     </head>
     <body>
     <header>
-        <a class="brand" href="index.php">img src="images/logo.png" alt="Tandem" height="40"></a>
+        <a class="brand" href="index.php"><img src="images/logo.png" alt="Tandem" height="40"></a>
         <?php if (isset($_SESSION['user_id'])): ?>
             <a href="index.php">My Projects</a>
             <span class="account">
