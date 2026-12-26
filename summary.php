@@ -27,6 +27,7 @@ $percent = 0;
 if ($total > 0) {
     $percent = round(100 * $done / $total);
 }
+if (!empty($reportOnly)) return;
 ?>
 <section>
     <strong>Remaining budget: <?= number_format($remaining, 2) ?> TRY</strong>
