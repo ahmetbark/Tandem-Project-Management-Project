@@ -1,5 +1,4 @@
 <?php
-// Keep the original address mapping for recovery, outside the application tables.
 if (!isset($db)) exit;
 $db->exec('CREATE TABLE IF NOT EXISTS legacy_logins AS SELECT id, email FROM users');
 $db->exec('ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(30) UNIQUE');
@@ -25,7 +24,6 @@ foreach ($users as $user) {
 $db->commit();
 $db->exec('ALTER TABLE users MODIFY username VARCHAR(30) NOT NULL, DROP COLUMN email');
 
-// A previous installation may only have the manager demo account.
 if (!isset($used['member'])) {
     $add = $db->prepare('INSERT INTO users (name, username, password_hash) VALUES (?, ?, ?)');
     $add->execute(['Demo Member', 'member', password_hash('member123', PASSWORD_DEFAULT)]);
