@@ -43,12 +43,27 @@ if (isset($_GET['download'])) {
     exit;
 }
 
+$filter = filter_input(INPUT_GET, 'task', FILTER_VALIDATE_INT);
+if (isset($_GET['task'])) {
+    $query = $db->prepare('SELECT title FROM tasks WHERE id = ? AND project_id = ?');
+    $query->execute([$filter, $projectId]);
+    $taskName = $query->fetchColumn();
+    if ($taskName === false) {
+        http_response_code(404);
+        exit('Task not found in this project.');
+    }
+}
+
 // The same task list controls the form and the upload permission.
 $sql = 'SELECT id, title FROM tasks WHERE project_id = ?';
 $params = [$projectId];
 if (!is_manager($project)) {
     $sql .= ' AND assignee_id = ?';
     $params[] = $userId;
+}
+if ($filter) {
+    $sql .= ' AND id = ?';
+    $params[] = $filter;
 }
 $query = $db->prepare($sql . ' ORDER BY title');
 $query->execute($params);
@@ -104,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     (task_id, uploader_id, title, description, file_path, original_filename)
                     VALUES (?, ?, ?, ?, ?, ?)');
                 $query->execute([$taskId, $userId, $title, $description, $path, basename($file['name'])]);
-                go('deliverables.php?id=' . $projectId);
+                go('deliverables.php?id=' . $projectId . ($filter ? '&task=' . $filter : ''));
             }
             $error = 'File upload failed.';
         }
@@ -136,7 +151,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $projectId
             ]);
 
-            go('deliverables.php?id=' . $projectId);
+            go('deliverables.php?id=' . $projectId . ($filter ? '&task=' . $filter : ''));
         }
     }
 }
@@ -151,7 +166,12 @@ $query = $db->prepare(
 );
 
 $query->execute([$projectId]);
-$deliverables = $query->fetchAll();
+$deliverables = [];
+foreach ($query as $row) {
+    if (!$filter || $row['task_id'] == $filter) {
+        $deliverables[] = $row;
+    }
+}
 
 page_top('Deliverables', $project);
 ?>
@@ -160,10 +180,16 @@ page_top('Deliverables', $project);
     <p role="alert"><?= e($error) ?></p>
 <?php endif; ?>
 
+<?php if ($filter): ?>
+    <p>Task: <strong><?= e($taskName) ?></strong></p>
+    <a href="deliverables.php?id=<?= $projectId ?>">View all project files</a>
+<?php endif; ?>
 <section>
     <h2>Upload a Deliverable</h2>
 
-    <?php if (!$tasks): ?>
+    <?php if ($filter && !$tasks): ?>
+        <p>Only the assigned member or the manager can upload to this task.</p>
+    <?php elseif (!$tasks): ?>
         <p><?= is_manager($project) ? 'Create a task before uploading a file.' : 'You have no assigned tasks.' ?></p>
     <?php else: ?>
     <form method="post" enctype="multipart/form-data">
@@ -178,7 +204,7 @@ page_top('Deliverables', $project);
                 <option value="">Choose a task</option>
 
                 <?php foreach ($tasks as $id => $taskTitle): ?>
-                    <option value="<?= (int) $id ?>">
+                    <option value="<?= (int) $id ?>" <?= $filter ? 'selected' : '' ?>>
                         <?= e($taskTitle) ?>
                     </option>
                 <?php endforeach; ?>

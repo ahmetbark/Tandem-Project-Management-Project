@@ -4,7 +4,7 @@ USE group5;
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    email VARCHAR(150) NOT NULL UNIQUE,
+    username VARCHAR(30) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB;
 
@@ -76,16 +76,16 @@ CREATE TABLE IF NOT EXISTS expenses (
 ) ENGINE=InnoDB;
 
 -- Local classroom demo only. Never overwrite an existing account.
-INSERT INTO users (name, email, password_hash)
-SELECT 'Demo User', 'abc@group5.test', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
-WHERE NOT EXISTS (SELECT 1 FROM users WHERE email='abc@group5.test');
+INSERT INTO users (name, username, password_hash)
+SELECT 'Demo User', 'abc', '$2y$10$f9eRiWneNpzlWqQPZD2bm.xJ7d2b35.zTXEBO3JfVhO8rtNj167pC'
+WHERE NOT EXISTS (SELECT 1 FROM users WHERE username='abc');
 -- Add a classroom example only when the project and member are both new.
 START TRANSACTION;
-SET @manager = (SELECT id FROM users WHERE email = 'abc@group5.test');
+SET @manager = (SELECT id FROM users WHERE username = 'abc');
 SET @demo = NOT EXISTS (SELECT 1 FROM projects)
-    AND NOT EXISTS (SELECT 1 FROM users WHERE email = 'member@group5.test');
-INSERT INTO users (name,email,password_hash)
-SELECT 'Demo Member','member@group5.test','$2y$10$AdAn0/cgwItN1t8puEwfwOue50pROoCJ86remKlx7IHuXmMOeh0U.' WHERE @demo;
+    AND NOT EXISTS (SELECT 1 FROM users WHERE username = 'member');
+INSERT INTO users (name,username,password_hash)
+SELECT 'Demo Member','member','$2y$10$AdAn0/cgwItN1t8puEwfwOue50pROoCJ86remKlx7IHuXmMOeh0U.' WHERE @demo;
 SET @member = LAST_INSERT_ID();
 INSERT INTO projects (manager_id,name,description,start_date,deadline,total_budget)
 SELECT @manager,'Campus Film Night','Organize a screening for students.',CURDATE()-INTERVAL 7 DAY,CURDATE()+INTERVAL 14 DAY,10000 WHERE @demo;

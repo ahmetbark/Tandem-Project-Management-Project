@@ -22,6 +22,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $startDate = $_POST['start_date'] ?? '';
         $deadline = $_POST['deadline'] ?? '';
 
+        // A shorter project must still include every existing task and milestone.
+        $query = $db->prepare('SELECT deadline FROM tasks WHERE project_id = ?
+            UNION ALL SELECT target_date FROM milestones WHERE project_id = ?');
+        $query->execute([$projectId, $projectId]);
+        $dates = $query->fetchAll(PDO::FETCH_COLUMN);
+
         if (
             $name === '' ||
             strlen($name) > 150 ||
@@ -29,7 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             !valid_date($deadline) ||
             $deadline < $startDate
         ) {
-            $error = 'Please enter valid project information.';
+            $error = 'Enter a project name and an end date on or after the start date.';
+        } elseif ($dates && (min($dates) < $startDate || max($dates) > $deadline)) {
+            $error = 'Project dates must include all task deadlines and milestones.';
         } else {
             $query = $db->prepare(
                 'UPDATE projects
@@ -57,9 +65,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (
             $title === '' ||
             strlen($title) > 150 ||
-            !valid_date($targetDate)
+            !in_project_dates($targetDate, $project)
         ) {
-            $error = 'Please enter a valid milestone name and date.';
+            $error = 'Enter a milestone name and a date within the project dates.';
         } else {
             $query = $db->prepare(
                 'INSERT INTO milestones
@@ -207,7 +215,7 @@ page_top('Planning and Milestones', $project);
 
             <label>
                 Target Date
-                <input type="date" name="target_date" required>
+                <input type="date" name="target_date" min="<?= $project['start_date'] ?>" max="<?= $project['deadline'] ?>" required>
             </label>
 
             <button type="submit">Add Milestone</button>

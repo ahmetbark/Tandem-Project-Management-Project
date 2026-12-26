@@ -8,11 +8,7 @@ $userId = (int) $_SESSION['user_id'];
 $statuses = ['todo' => 'To do', 'in_progress' => 'In progress', 'completed' => 'Completed'];
 $error = '';
 
-$query = $db->prepare('SELECT u.id, u.name FROM users u
-    JOIN project_members m ON m.user_id = u.id
-    WHERE m.project_id = ? ORDER BY u.name');
-$query->execute([$projectId]);
-$members = $query->fetchAll(PDO::FETCH_KEY_PAIR);
+$members = project_members($db, $projectId);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_form_token();
@@ -28,20 +24,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Cannot delete a missing task or a task with attached files.';
     } elseif (($action === 'create' || $action === 'edit') && $manager) {
         $title = trim($_POST['title'] ?? '');
+        $description = trim($_POST['description'] ?? '');
         $assignee = filter_input(INPUT_POST, 'assignee_id', FILTER_VALIDATE_INT);
         $deadline = $_POST['deadline'] ?? '';
 
         if ($title === '' || strlen($title) > 150 || !isset($members[$assignee])
-            || !valid_date($deadline)) {
-            $error = 'Enter a valid title, project member and deadline.';
+            || strlen($description) > 5000) {
+            $error = 'Check the title, description and assigned member.';
+        } elseif (!in_project_dates($deadline, $project)) {
+            $error = 'Choose a deadline within the project dates.';
         } else {
             if ($action === 'edit') {
-                $query = $db->prepare('UPDATE tasks SET title=?, assignee_id=?, deadline=? WHERE id=? AND project_id=?');
-                $query->execute([$title, $assignee, $deadline, $taskId, $projectId]);
+                $query = $db->prepare('UPDATE tasks SET title=?, description=?, assignee_id=?, deadline=? WHERE id=? AND project_id=?');
+                $query->execute([$title, $description, $assignee, $deadline, $taskId, $projectId]);
             } else {
                 $query = $db->prepare("INSERT INTO tasks (project_id, title, description, assignee_id, deadline)
-                VALUES (?, ?, '', ?, ?)");
-                $query->execute([$projectId, $title, $assignee, $deadline]);
+                VALUES (?, ?, ?, ?, ?)");
+                $query->execute([$projectId, $title, $description, $assignee, $deadline]);
             }
             go('tasks.php?id=' . $projectId);
         }
@@ -89,6 +88,7 @@ page_top('Tasks', $project);
         <?= form_token() ?>
         <input type="hidden" name="task_id" value="<?= $edit['id'] ?? 0 ?>">
         <label>Title <input value="<?= e($edit['title'] ?? '') ?>" name="title" maxlength="150" required></label>
+        <label>Description <textarea name="description" maxlength="5000"><?= e($edit['description'] ?? '') ?></textarea></label>
         <label>Assign to
             <select name="assignee_id" required>
                 <option value="">Choose a member</option>
@@ -97,7 +97,7 @@ page_top('Tasks', $project);
                 <?php endforeach; ?>
             </select>
         </label>
-        <label>Deadline <input type="date" name="deadline" value="<?= $edit['deadline'] ?? '' ?>" required></label>
+        <label>Deadline <input type="date" name="deadline" min="<?= $project['start_date'] ?>" max="<?= $project['deadline'] ?>" value="<?= $edit['deadline'] ?? '' ?>" required></label>
         <button name="action" value="<?= $edit ? 'edit' : 'create' ?>"><?= $edit ? 'Save changes' : 'Add task' ?></button>
         <?php if ($edit): ?><a href="?id=<?= $projectId ?>">Cancel</a><?php endif; ?>
     </form>
@@ -105,6 +105,8 @@ page_top('Tasks', $project);
 
 <section id="list">
 <h2>Project tasks</h2>
+<a href="?id=<?= $projectId ?>&amp;member=<?= $userId ?>#list">My tasks</a>
+<a href="?id=<?= $projectId ?>#list">All tasks</a>
 <label>Search task titles <input type="search" id="search"></label>
 <form class="filters" method="get" action="#list">
     <input type="hidden" name="id" value="<?= $projectId ?>">
@@ -132,7 +134,11 @@ foreach ($tasks as $task):
     $shown++;
 ?>
 <tr class="task">
-    <td><?= e($task['title']) ?></td>
+    <td>
+        <strong><?= e($task['title']) ?></strong>
+        <?php if ($task['description'] !== ''): ?><p><?= e($task['description']) ?></p><?php endif; ?>
+        <a href="deliverables.php?id=<?= $projectId ?>&amp;task=<?= $task['id'] ?>">Files</a>
+    </td>
     <td><?= e($members[$task['assignee_id']] ?? 'Unassigned') ?></td>
     <td><?= $task['deadline'] ?>
         <?php if ($task['deadline'] < date('Y-m-d') && $task['status'] !== 'completed'): ?>
@@ -172,7 +178,7 @@ foreach ($tasks as $task):
 </tr>
 <?php endforeach; ?>
 </table>
-<p id="empty" <?= $shown ? 'hidden' : '' ?>>No matching tasks.</p>
+<p id="empty" <?= $shown ? 'hidden' : '' ?>><?= $tasks ? 'No matching tasks. Change the filters or search.' : 'No tasks yet. The manager can add the first task here.' ?></p>
 <script src="jquery.min.js"></script>
 <script>
 $("#search").on("input", function () {
@@ -180,7 +186,7 @@ $("#search").on("input", function () {
     let matches = 0;
 
     $(".task").each(function () {
-        let title = $(this).find("td:first").text().toLowerCase();
+        let title = $(this).find("td:first strong").text().toLowerCase();
         let match = title.includes(search);
         $(this).toggle(match);
         if (match) matches++;

@@ -17,31 +17,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         go('index.php');
     }
 
-    $email = strtolower(trim($_POST['email'] ?? ''));
+    $username = strtolower(trim($_POST['username'] ?? ''));
     $password = $_POST['password'] ?? '';
 
     if ($register) {
         $name = trim($_POST['name'] ?? '');
-        if ($name === '' || strlen($name) > 100 || strlen($email) > 150
-            || !filter_var($email, FILTER_VALIDATE_EMAIL)
-            || strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
-            $error = 'Enter a name, a valid email and a password of 8 to 72 bytes.';
+        if ($name === '' || strlen($name) > 100) {
+            $error = 'Enter your name (up to 100 bytes).';
+        } elseif (!preg_match('/^[a-z0-9_]{3,30}$/', $username)) {
+            $error = 'Use 3 to 30 letters (a-z), numbers or underscores for your username.';
+        } elseif (preg_match_all('/./us', $password) < 8 || strlen($password) > 72 || str_contains($password, "\0")) {
+            $error = 'Choose a password with at least 8 characters and at most 72 bytes.';
+        } elseif ($password !== ($_POST['confirm_password'] ?? '')) {
+            $error = 'The passwords do not match.';
         } else {
             try {
-                $query = $db->prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)');
-                $query->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
+                $query = $db->prepare('INSERT INTO users (name, username, password_hash) VALUES (?, ?, ?)');
+                $query->execute([$name, $username, password_hash($password, PASSWORD_DEFAULT)]);
                 go('auth.php?registered=1');
             } catch (PDOException $exception) {
                 if (($exception->errorInfo[1] ?? null) !== 1062) {
                     throw $exception;
                 }
-                $error = 'This email is already registered.';
+                $error = 'This username is already registered.';
             }
         }
     } else {
-        if ($email === 'abc') $email = 'abc@group5.test';
-        $query = $db->prepare('SELECT id, password_hash FROM users WHERE email = ?');
-        $query->execute([$email]);
+        $query = $db->prepare('SELECT id, password_hash FROM users WHERE username = ?');
+        $query->execute([$username]);
         $user = $query->fetch();
 
         if ($user && password_verify($password, $user['password_hash'])) {
@@ -50,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['csrf']);
             go('index.php');
         }
-        $error = 'Email or password is incorrect.';
+        $error = 'Username or password is incorrect.';
     }
 } elseif (isset($_SESSION['user_id'])) {
     go('index.php');
@@ -58,14 +61,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 if ($register) {
     $title = 'Create an account';
-    $emailLabel = 'Email';
-    $emailType = 'email';
     $passwordMode = 'new-password';
     $button = 'Register';
 } else {
     $title = 'Log in';
-    $emailLabel = 'Email or username';
-    $emailType = 'text';
     $passwordMode = 'current-password';
     $button = 'Log in';
 }
@@ -76,10 +75,14 @@ page_top($title);
 <form method="post">
     <?= form_token() ?>
     <?php if ($register): ?>
-        <label>Name <input name="name" maxlength="100" autocomplete="name" required></label>
+        <label>Name <input name="name" value="<?= e($name ?? '') ?>" maxlength="100" autocomplete="name" required></label>
     <?php endif; ?>
-    <label><?= $emailLabel ?> <input type="<?= $emailType ?>" name="email" maxlength="150" autocomplete="username" required></label>
+    <label>Username <input name="username" maxlength="30" value="<?= e($username ?? '') ?>" autocomplete="username" required></label>
     <label>Password <input type="password" name="password" autocomplete="<?= $passwordMode ?>" required></label>
+    <?php if ($register): ?>
+        <label>Confirm password <input type="password" name="confirm_password" autocomplete="new-password" required></label>
+        <small>Username: 3–30 letters (a-z), numbers or underscores. Password: at least 8 characters.</small>
+    <?php endif; ?>
     <button><?= $button ?></button>
 </form>
 <?php if ($register): ?>

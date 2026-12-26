@@ -54,7 +54,7 @@ page_top('My Projects');
         <?php endforeach; ?>
     </table>
 <?php else: ?>
-    <p>You have no projects yet.</p>
+    <p>Create your first project below or ask a manager to add your username.</p>
 <?php endif; ?>
 <details <?= (!$projects || $error) ? 'open' : '' ?>>
     <summary>New project</summary>

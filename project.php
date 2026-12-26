@@ -5,36 +5,75 @@ $project = require_project($db);
 $projectId = (int) $project['id'];
 $error = '';
 
+$manager = is_manager($project);
+$members = project_members($db, $projectId);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     check_form_token();
-    if (!is_manager($project)) {
+    if (!$manager) {
         http_response_code(403);
-        exit('Only the project manager can add members.');
+        exit('Only the project manager can manage this project.');
     }
 
-    $email = strtolower(trim($_POST['email'] ?? ''));
-    $query = $db->prepare('SELECT id FROM users WHERE email = ?');
-    $query->execute([$email]);
-    $memberId = $query->fetchColumn();
+    $action = $_POST['action'] ?? '';
+    if ($action === 'add') {
+        $username = strtolower(ltrim(trim($_POST['username'] ?? ''), '@'));
+        $query = $db->prepare('SELECT id FROM users WHERE username = ?');
+        $query->execute([$username]);
+        $id = $query->fetchColumn();
+        if (!$id) {
+            $error = 'No account found. Ask the user to register first.';
+        } elseif (isset($members[$id])) {
+            $error = 'This user is already a member.';
+        } else {
+            $query = $db->prepare('INSERT INTO project_members (project_id, user_id) VALUES (?, ?)');
+            $query->execute([$projectId, $id]);
+            go('project.php?id=' . $projectId . '#team');
+        }
+    } elseif ($action === 'remove') {
+        $id = (int) ($_POST['member_id'] ?? 0);
+        $query = $db->prepare('SELECT COUNT(*) FROM tasks WHERE project_id = ? AND assignee_id = ?');
+        $query->execute([$projectId, $id]);
+        if (!isset($members[$id]) || $id === (int) $project['manager_id']) {
+            $error = 'Select a member other than the manager.';
+        } elseif ($query->fetchColumn()) {
+            $error = 'Reassign all tasks before removing this member.';
+        } else {
+            $query = $db->prepare('DELETE FROM project_members WHERE project_id = ? AND user_id = ?');
+            $query->execute([$projectId, $id]);
+            go('project.php?id=' . $projectId . '#team');
+        }
+    } elseif ($action === 'delete_project') {
+        if (!isset($_POST['confirm_name']) || $_POST['confirm_name'] !== $project['name']) {
+            $error = 'Project name did not match. Nothing was deleted.';
+        } else {
+            // Remove submissions before deleting their tasks.
+            $db->beginTransaction();
+            $query = $db->prepare('SELECT d.file_path FROM deliverables d
+                JOIN tasks t ON t.id = d.task_id WHERE t.project_id = ? FOR UPDATE');
+            $query->execute([$projectId]);
+            $files = $query->fetchAll(PDO::FETCH_COLUMN);
+            $query = $db->prepare('DELETE d FROM deliverables d JOIN tasks t ON t.id = d.task_id WHERE t.project_id = ?');
+            $query->execute([$projectId]);
+            $query = $db->prepare('DELETE FROM tasks WHERE project_id = ?');
+            $query->execute([$projectId]);
+            $query = $db->prepare('DELETE FROM projects WHERE id = ? AND manager_id = ?');
+            $query->execute([$projectId, $_SESSION['user_id']]);
+            $db->commit();
 
-    if ($memberId === false) {
-        $error = 'No registered user found with this email.';
-    } else {
-        $query = $db->prepare('INSERT INTO project_members (project_id, user_id) VALUES (?, ?)
-            ON DUPLICATE KEY UPDATE user_id = user_id');
-        $query->execute([$projectId, $memberId]);
-        go('project.php?id=' . $projectId);
+            foreach ($files as $file) {
+                $path = __DIR__ . '/uploads/deliverables/' . basename($file);
+                if (is_file($path)) unlink($path);
+            }
+            go('index.php');
+        }
     }
 }
 
-$query = $db->prepare('SELECT u.id, u.name FROM project_members pm
-    JOIN users u ON u.id = pm.user_id WHERE pm.project_id = ? ORDER BY u.name');
-$query->execute([$projectId]);
-$members = $query->fetchAll(PDO::FETCH_KEY_PAIR);
-$manager = is_manager($project);
 $statuses = ['todo' => 'To do', 'in_progress' => 'In progress', 'completed' => 'Done'];
 page_top('Project overview', $project);
 ?>
+<?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
 <div class="board-summary">
     <?php require 'summary.php'; ?>
 </div>
@@ -52,6 +91,7 @@ page_top('Project overview', $project);
                 <article>
                     <h4><?= e($task['title']) ?></h4>
                     <p><?= e($members[$task['assignee_id']] ?? 'Unassigned') ?></p>
+                    <a href="deliverables.php?id=<?= $projectId ?>&amp;task=<?= $task['id'] ?>">Files</a>
                     <time datetime="<?= $task['deadline'] ?>">
                         <?php if ($status !== 'completed' && $task['deadline'] < $today): ?>
                             <strong>Overdue</strong>
@@ -86,23 +126,41 @@ page_top('Project overview', $project);
     </dl>
 </details>
 <section>
-    <h2>Team members</h2>
+    <h2 id="team">Team members</h2>
     <ul class="members">
         <?php foreach ($members as $id => $name): ?>
             <li>
                 <?= e($name) ?>
                 <?php if ($id == $_SESSION['user_id']): ?> (You)<?php endif; ?>
                 <?php if ($id == $project['manager_id']): ?> <strong>Manager</strong><?php endif; ?>
+                <?php if ($manager && $id != $project['manager_id']): ?>
+                    <form class="inline" method="post" onsubmit="return confirm('Remove this member from the project?')">
+                        <?= form_token() ?>
+                        <input type="hidden" name="member_id" value="<?= $id ?>">
+                        <button name="action" value="remove">Remove</button>
+                    </form>
+                <?php endif; ?>
             </li>
         <?php endforeach; ?>
     </ul>
     <?php if ($manager): ?>
-        <?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
+
         <form method="post">
             <?= form_token() ?>
-            <label>Registered user's email <input name="email" type="email" maxlength="150" required></label>
-            <button>Add member</button>
+            <label>Username <input name="username" maxlength="31" required></label>
+            <button name="action" value="add">Add member</button>
         </form>
     <?php endif; ?>
 </section>
+<?php if ($manager): ?>
+<details>
+    <summary>Delete project</summary>
+    <p>This permanently deletes the project, its tasks, files, milestones and expenses for everyone.</p>
+    <form method="post">
+        <?= form_token() ?>
+        <label>Type <?= e($project['name']) ?> to confirm <input name="confirm_name" autocomplete="off" required></label>
+        <button name="action" value="delete_project">Delete project</button>
+    </form>
+</details>
+<?php endif; ?>
 <?php page_bottom(); ?>

@@ -9,6 +9,11 @@ $db = new PDO('mysql:host=127.0.0.1;dbname=group5;charset=utf8mb4', 'root', '', 
     PDO::ATTR_EMULATE_PREPARES => false,
 ]);
 
+// Upgrade older XAMPP installations once. Fresh installs already use usernames.
+if ($db->query("SHOW COLUMNS FROM users LIKE 'email'")->fetch()) {
+    require 'upgrade.php';
+}
+
 // All project dates must be real calendar dates in YYYY-MM-DD format.
 function valid_date(string $value): bool
 {
@@ -18,6 +23,20 @@ function valid_date(string $value): bool
 
     $date = DateTime::createFromFormat('Y-m-d', $value);
     return $date && $date->format('Y-m-d') === $value;
+}
+
+function in_project_dates(string $date, array $project): bool
+{
+    return valid_date($date) && $date >= $project['start_date'] && $date <= $project['deadline'];
+}
+
+function project_members(PDO $db, int $projectId): array
+{
+    $query = $db->prepare("SELECT u.id, CONCAT(u.name, ' @', u.username)
+        FROM project_members pm JOIN users u ON u.id = pm.user_id
+        WHERE pm.project_id = ? ORDER BY u.name");
+    $query->execute([$projectId]);
+    return $query->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
 function e($value): string
@@ -85,9 +104,9 @@ function page_top(string $title, ?array $project = null): void
 {
     global $db;
     if (isset($_SESSION['user_id'])) {
-        $query = $db->prepare('SELECT name FROM users WHERE id = ?');
+        $query = $db->prepare('SELECT name, username FROM users WHERE id = ?');
         $query->execute([$_SESSION['user_id']]);
-        $userName = $query->fetchColumn();
+        $account = $query->fetch();
     }
     ?>
     <!doctype html>
@@ -100,11 +119,11 @@ function page_top(string $title, ?array $project = null): void
     </head>
     <body>
     <header>
-        <a class="brand" href="index.php"><img src="images/logo.png" alt="Tandem" height="40"></a>
+        <a class="brand" href="index.php"><img src="images/logo.png" alt="Tandem" height="36"></a>
         <?php if (isset($_SESSION['user_id'])): ?>
             <a href="index.php">My Projects</a>
             <span class="account">
-                Signed in as <strong><?= e($userName) ?></strong>
+                Signed in as <strong><?= e($account['name']) ?> @<?= e($account['username']) ?></strong>
                 <?php if ($project): ?>
                     (<?= is_manager($project) ? 'Manager' : 'Member' ?>)
                 <?php endif; ?>

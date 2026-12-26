@@ -125,6 +125,6 @@ require 'summary.php';
             </tr>
         <?php endforeach; ?>
     </table>
-    <?php if (!$shown): ?><p>No matching expenses.</p><?php endif; ?>
+    <?php if (!$shown): ?><p><?= $expenses ? 'No expenses in this category.' : 'No expenses yet. Use the form above to record one.' ?></p><?php endif; ?>
 </section>
 <?php page_bottom(); ?>

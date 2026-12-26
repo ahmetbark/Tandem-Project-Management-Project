@@ -75,3 +75,13 @@ p, li, td { overflow-wrap: anywhere; }
     .board-summary label { grid-area: auto; margin-top: .6rem; }
     .lane + .lane { border-left: 0; }
 }
+
+.brand img { display: block; width: auto; max-width: 100%; object-fit: contain; }
+.members li { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin-bottom: .5rem; }
+.members button { font-size: .85rem; padding: .2rem .5rem; }
+.lane article > a { float: right; font-size: .88rem; }
+.over-budget { border-left: 4px solid #ac1926; padding: .6rem; background: #fff0f0; font-weight: bold; }
+.board-summary .over-budget { color: #91101c; }
+#list > a { margin-inline: .5rem; }
+#list > label { margin-top: 1rem; }
+td p { margin: .35rem 0; white-space: pre-wrap; }
