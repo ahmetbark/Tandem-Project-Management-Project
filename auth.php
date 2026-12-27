@@ -66,7 +66,7 @@ if ($register) {
 } else {
     $title = 'Log In';
     $passwordMode = 'current-password';
-    $button = 'Log In';
+    $button = 'Log in';
 }
 page_top($title);
 ?>
