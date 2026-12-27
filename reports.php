@@ -45,7 +45,25 @@ page_top('Project performance report', $project);
         <h2>Project progress</h2>
         <strong><?= $percent ?>% complete</strong>
         <progress aria-label="Task completion" max="100" value="<?= $percent ?>"></progress>
-        <p><?= $done ?> of <?= $total ?> tasks completed, <?= $overdue ?> overdue</p>
+        <p><?= $done ?> of <?= $total ?> tasks completed</p>
+
+        <dl>
+            <dt>To do</dt>
+            <dd><?= count($columns['todo']) ?></dd>
+
+            <dt>In progress</dt>
+            <dd><?= count($columns['in_progress']) ?></dd>
+
+            <dt>Completed</dt>
+            <dd><?= $done ?></dd>
+
+            <dt>Total tasks</dt>
+            <dd><?= $total ?></dd>
+
+            <dt>Overdue</dt>
+            <dd><?= $overdue ?></dd>
+        </dl>
+
         <p><?= $milestones['done'] ?> of <?= $milestones['total'] ?> milestones completed</p>
     </section>
     <section>
