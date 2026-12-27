@@ -71,6 +71,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 require 'summary.php';
+
+$query = $db->prepare("
+    SELECT title, deadline AS due_date, 'Task' AS type
+    FROM tasks
+    WHERE project_id = ? AND status != 'completed' AND deadline >= CURDATE()
+    UNION ALL
+    SELECT title, target_date, 'Milestone'
+    FROM milestones
+    WHERE project_id = ? AND status = 'pending' AND target_date >= CURDATE()
+    ORDER BY due_date, title
+    LIMIT 5
+");
+$query->execute([$projectId, $projectId]);
+$upcoming = $query->fetchAll();
 page_top('Project overview', $project);
 ?>
 <?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
@@ -122,6 +136,23 @@ page_top('Project overview', $project);
         </div>
     <?php endforeach; ?>
 </div>
+<section>
+    <h2>Upcoming deadlines</h2>
+    <?php if ($upcoming): ?>
+        <table>
+            <tr><th>Name</th><th>Type</th><th>Deadline</th></tr>
+            <?php foreach ($upcoming as $item): ?>
+                <tr>
+                    <td><?= e($item['title']) ?></td>
+                    <td><?= e($item['type']) ?></td>
+                    <td><?= e($item['due_date']) ?></td>
+                </tr>
+            <?php endforeach; ?>
+        </table>
+    <?php else: ?>
+        <p>No upcoming deadlines.</p>
+    <?php endif; ?>
+</section>
 <details>
     <summary>Project details</summary>
     <p><?= e($project['description']) ?></p>
