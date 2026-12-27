@@ -8,8 +8,7 @@ $tasks = $query->fetchAll();
 $overdue = 0;
 $columns = ['todo' => [], 'in_progress' => [], 'completed' => []];
 foreach ($tasks as $task) {
-    $status = $task['status'];
-    $columns[$status][] = $task;
+    $columns[$task['status']][] = $task;
     if (is_overdue($task)) {
         $overdue++;
     }

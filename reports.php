@@ -1,8 +1,8 @@
 <?php
-require 'bootstrap.php';
+require 'includes/bootstrap.php';
 $project = require_project($db);
 $projectId = $project['id'];
-require 'summary.php';
+require 'includes/summary.php';
 
 $members = project_members($db, $projectId);
 $stats = [];

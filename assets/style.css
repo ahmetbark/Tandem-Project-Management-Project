@@ -1,6 +1,3 @@
-
-/* General design */
-
 * {
     box-sizing: border-box;
     border-radius: 0;
@@ -13,8 +10,6 @@ body {
     font: 15px/1.5 Arial, sans-serif;
     accent-color: #ac1926;
 }
-
-/* Header */
 
 header {
     display: flex;
@@ -46,8 +41,6 @@ a {
     color: #292929;
     text-underline-offset: 3px;
 }
-
-/* Page layout */
 
 main {
     text-align: center;
@@ -112,8 +105,6 @@ p, li, td {
     overflow-wrap: anywhere;
 }
 
-/* Login page */
-
 main.login {
     max-width: 25rem;
     margin-top: 8vh;
@@ -126,8 +117,6 @@ main.login {
 main.login h1 {
     text-align: center;
 }
-
-/* Navigation */
 
 nav, .filters {
     display: flex;
@@ -157,8 +146,6 @@ nav a[aria-current] {
     border-radius: 5px;
     font-weight: bold;
 }
-
-/* Forms and buttons */
 
 form {
     display: grid;
@@ -230,8 +217,6 @@ button:hover {
     color: white;
 }
 
-/* Progress bar */
-
 progress {
     width: 100%;
     max-width: 30rem;
@@ -247,8 +232,6 @@ progress::-webkit-progress-bar {
 progress::-webkit-progress-value {
     background: #ac1926;
 }
-
-/* Tables */
 
 table {
     width: 100%;
@@ -295,8 +278,6 @@ tbody tr:hover {
     background: #f9fafb;
 }
 
-/* Overview summary */
-
 .board-summary {
     display: flex;
     flex-wrap: wrap;
@@ -307,8 +288,6 @@ tbody tr:hover {
     border: 1px solid #e0e2e6;
     border-radius: 8px;
 }
-
-/* Task board */
 
 .board-heading {
     display: flex;
@@ -344,8 +323,6 @@ tbody tr:hover {
     border-radius: 5px;
 }
 
-/* Task board status colors */
-
 .lane:nth-child(2) h3 {
     background: #fff3d6;
     color: #956500;
@@ -355,8 +332,6 @@ tbody tr:hover {
     background: #e4f3e7;
     color: #287542;
 }
-
-/* Task cards */
 
 .lane article {
     background: white;
@@ -416,15 +391,11 @@ tbody tr:hover {
     font-size: .88rem;
 }
 
-/* Overdue task highlight */
-
 .lane article:has(time strong) {
     background: #fff0f0;
     border-left: 3px solid #ac1926;
     padding-left: 10px;
 }
-
-/* Team members */
 
 .members {
     list-style: none;
@@ -448,16 +419,12 @@ tbody tr:hover {
     padding: .2rem .5rem;
 }
 
-/* Budget warning */
-
 .over-budget {
     border-left: 4px solid #ac1926;
     padding: .6rem;
     background: #fff0f0;
     font-weight: bold;
 }
-
-/* Task list */
 
 #list > a {
     margin-inline: .5rem;
@@ -466,8 +433,6 @@ tbody tr:hover {
 #list > label {
     margin-top: 1rem;
 }
-
-/* Reports */
 
 .report {
     text-align: left;
@@ -520,8 +485,6 @@ tbody tr:hover {
     text-align: right;
 }
 
-/* My Projects page */
-
 .projects-intro {
     text-align: left;
     color: #606060;
@@ -537,8 +500,6 @@ tbody tr:hover {
     color: #606060;
     font-size: .9rem;
 }
-
-/* Project list */
 
 .project-list {
     display: flex;
@@ -564,7 +525,6 @@ tbody tr:hover {
     border-color: #ac1926;
     color: #242424;
 }
-
 
 .project-info {
     flex: 1;
@@ -604,8 +564,6 @@ tbody tr:hover {
     color: #606060;
 }
 
-/* New project button */
-
 .new-project {
     background: none;
     border: none;
@@ -628,8 +586,6 @@ tbody tr:hover {
     background: #80101b;
     color: white;
 }
-
-/* Create project form */
 
 .create-project-form {
     background: white;
@@ -673,8 +629,6 @@ tbody tr:hover {
     justify-self: end;
 }
 
-/* Empty project list */
-
 .projects-empty {
     background: white;
     border: 1px solid #e0e2e6;
@@ -685,8 +639,6 @@ tbody tr:hover {
 .projects-empty p {
     color: #606060;
 }
-
-/* Responsive layout */
 
 @media (max-width: 600px) {
     header, nav {
@@ -729,8 +681,6 @@ tbody tr:hover {
         font-size: .8rem;
     }
 }
-
-/* Print report */
 
 @media print {
     header, nav, .report button {

@@ -2,8 +2,8 @@
 session_start();
 date_default_timezone_set('Europe/Istanbul');
 
-require __DIR__ . '/includes/functions.php';
-require __DIR__ . '/includes/layout.php';
+require __DIR__ . '/functions.php';
+require __DIR__ . '/layout.php';
 
 include __DIR__ . '/config.php';
 

@@ -1,5 +1,5 @@
 <?php
-require 'bootstrap.php';
+require 'includes/bootstrap.php';
 
 $project = require_project($db);
 $projectId = (int) $project['id'];

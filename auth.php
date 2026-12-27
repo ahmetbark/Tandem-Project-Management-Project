@@ -1,5 +1,5 @@
 <?php
-require 'bootstrap.php';
+require 'includes/bootstrap.php';
 
 $register = ($_GET['mode'] ?? '') === 'register';
 $error = '';

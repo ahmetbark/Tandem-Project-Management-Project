@@ -36,7 +36,6 @@ function project_members(PDO $db, int $projectId): array
     return $query->fetchAll(PDO::FETCH_KEY_PAIR);
 }
 
-// Escape user input before displaying it in HTML.
 function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -56,7 +55,6 @@ function require_login(): int
     return (int) $_SESSION['user_id'];
 }
 
-// A form and its session must have the same token.
 function form_token(): string
 {
     $_SESSION['csrf'] ??= bin2hex(random_bytes(32));

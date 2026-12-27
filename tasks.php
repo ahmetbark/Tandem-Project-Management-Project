@@ -1,5 +1,5 @@
 <?php
-require 'bootstrap.php';
+require 'includes/bootstrap.php';
 
 $project = require_project($db);
 $projectId = (int) $project['id'];
@@ -50,7 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$taskId || !is_string($status) || !isset($statuses[$status])) {
             $error = 'Invalid task or status.';
         } else {
-            // A member can change only their own task status.
             $query = $db->prepare('UPDATE tasks SET status = ?
                 WHERE id = ? AND project_id = ? AND (assignee_id = ? OR ? = 1)');
             $query->execute([$status, $taskId, $projectId, $userId, (int) $manager]);
@@ -185,22 +184,17 @@ page_top('Tasks', $project);
     <p id="empty" <?= $visibleTasks ? 'hidden' : '' ?>><?= $tasks ? 'No matching tasks.' : 'No tasks yet.' ?></p>
 </section>
 
-<script src="jquery.min.js"></script>
+<script src="assets/jquery.min.js"></script>
 <script>
 $("#search").on("input", function () {
     let search = $(this).val().trim().toLowerCase();
-    let matches = 0;
 
     $(".task").each(function () {
         let title = $(this).find(".task-title").text().toLowerCase();
-        let match = title.includes(search);
-        $(this).toggle(match);
-        if (match) {
-            matches++;
-        }
+        $(this).toggle(title.includes(search));
     });
 
-    $("#empty").prop("hidden", matches > 0);
+    $("#empty").prop("hidden", $(".task:visible").length > 0);
 });
 </script>
 <?php page_bottom(); ?>

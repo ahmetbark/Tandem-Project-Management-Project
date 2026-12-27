@@ -10,11 +10,11 @@ function page_top(string $title, ?array $project = null): void
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title><?= e($title) ?> - Tandem</title>
-        <link rel="stylesheet" href="style.css">
+        <link rel="stylesheet" href="assets/style.css">
     </head>
     <body>
     <header>
-        <a href="index.php"><img src="images/logo.png" alt="Tandem" height="36"></a>
+        <a href="index.php"><img src="assets/logo.png" alt="Tandem" height="36"></a>
         <?php if (isset($_SESSION['user_id'])): ?>
             <a href="index.php">My Projects</a>
             <span class="account">

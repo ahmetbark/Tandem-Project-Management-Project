@@ -1,5 +1,5 @@
 <?php
-require 'bootstrap.php';
+require 'includes/bootstrap.php';
 
 $project = require_project($db);
 $projectId = (int) $project['id'];
@@ -47,7 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!isset($_POST['confirm_name']) || $_POST['confirm_name'] !== $project['name']) {
             $error = 'Project name did not match. Nothing was deleted.';
         } else {
-            // Remove submissions before deleting their tasks.
             $db->beginTransaction();
             $query = $db->prepare('SELECT d.file_path FROM deliverables d
                 JOIN tasks t ON t.id = d.task_id WHERE t.project_id = ? FOR UPDATE');
@@ -70,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-require 'summary.php';
+require 'includes/summary.php';
 
 $query = $db->prepare("
     SELECT title, deadline AS due_date, 'Task' AS type

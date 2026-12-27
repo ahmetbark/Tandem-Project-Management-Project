@@ -1,9 +1,9 @@
 # Tandem | MIS327 Group 5
 
-1. Copy group5 to xampp/htdocs. Keep includes, images, uploads and both .htaccess files.
+1. Copy group5 to xampp/htdocs. Keep includes, assets, uploads and both .htaccess files.
 2. Start Apache and MySQL in XAMPP (PHP 8 with pdo_mysql and fileinfo).
 3. In phpMyAdmin create an empty group5 database with utf8mb4_unicode_ci. Select it and import database.sql once. Use a fresh database to avoid conflicts.
-4. The local MySQL account abc needs SELECT, INSERT, UPDATE and DELETE on group5 only. Its password is abc. The connection settings are in config.php. If this account does not exist, an administrator can run the following in phpMyAdmin on a clean local server.
+4. The local MySQL account abc needs SELECT, INSERT, UPDATE and DELETE on group5 only. Its password is abc. The connection settings are in includes/config.php. If this account does not exist, an administrator can run the following in phpMyAdmin on a clean local server.
 
 ```sql
 CREATE USER 'abc'@'localhost' IDENTIFIED BY 'abc';

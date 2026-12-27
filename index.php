@@ -1,5 +1,5 @@
 <?php
-require 'bootstrap.php';
+require 'includes/bootstrap.php';
 
 $userId = require_login();
 $error = '';
@@ -100,7 +100,6 @@ page_top('My Projects');
         <?php foreach ($projects as $project): ?>
 
             <a class="project-item" href="project.php?id=<?= (int) $project['id'] ?>">
-
 
                 <div class="project-info">
                     <h2><?= e($project['name']) ?></h2>

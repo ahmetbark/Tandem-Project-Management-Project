@@ -1,5 +1,5 @@
 <?php
-require 'bootstrap.php';
+require 'includes/bootstrap.php';
 
 $project = require_project($db);
 $projectId = (int) $project['id'];
@@ -23,7 +23,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $startDate = $_POST['start_date'] ?? '';
         $deadline = $_POST['deadline'] ?? '';
 
-        // Check existing deadlines before changing the project dates.
         $query = $db->prepare('SELECT deadline FROM tasks WHERE project_id = ?
             UNION ALL SELECT target_date FROM milestones WHERE project_id = ?');
         $query->execute([$projectId, $projectId]);
