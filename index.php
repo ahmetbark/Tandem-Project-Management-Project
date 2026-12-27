@@ -41,31 +41,97 @@ $query->execute([$userId]);
 $projects = $query->fetchAll();
 page_top('My Projects');
 ?>
-<?php if ($projects): ?>
-    <table>
-        <tr><th>Project</th><th>Your role</th><th>Start date</th><th>Deadline</th></tr>
-        <?php foreach ($projects as $project): ?>
-            <tr>
-                <td><a href="project.php?id=<?= (int) $project['id'] ?>"><?= e($project['name']) ?></a></td>
-                <td><?= is_manager($project) ? 'Manager' : 'Member' ?></td>
-                <td><?= e($project['start_date']) ?></td>
-                <td><?= e($project['deadline']) ?></td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
-<?php else: ?>
-    <p>Create your first project below or ask a manager to add your username.</p>
-<?php endif; ?>
-<details <?= (!$projects || $error) ? 'open' : '' ?>>
-    <summary>New project</summary>
-    <?php if ($error): ?><p role="alert"><?= e($error) ?></p><?php endif; ?>
-    <form method="post">
-        <?= form_token() ?>
-        <label>Name <input name="name" maxlength="150" value="<?= e($name) ?>" required></label>
-        <label>Description <textarea name="description" rows="3"><?= e($description) ?></textarea></label>
-        <label>Start date <input type="date" name="start_date" value="<?= e($start) ?>" required></label>
-        <label>Deadline <input type="date" name="deadline" value="<?= e($deadline) ?>" required></label>
-        <button>Create project</button>
-    </form>
+
+<div class="projects-intro">
+    <p>Manage your projects and collaborate with your team.</p>
+</div>
+
+<details class="new-project" <?= (!$projects || $error) ? 'open' : '' ?>>
+    <summary>+ New project</summary>
+
+    <div class="create-project-form">
+        <h2>Create a new project</h2>
+        <p>Start organizing your team's work in one place.</p>
+
+        <?php if ($error): ?>
+            <p role="alert"><?= e($error) ?></p>
+        <?php endif; ?>
+
+        <form method="post">
+            <?= form_token() ?>
+
+            <label>
+                Project name
+                <input name="name" maxlength="150"
+                       placeholder="Enter project name"
+                       value="<?= e($name) ?>" required>
+            </label>
+
+            <label>
+                Description
+                <textarea name="description" rows="3"
+                          placeholder="What is this project about?"><?= e($description) ?></textarea>
+            </label>
+
+            <div class="project-dates">
+                <label>
+                    Start date
+                    <input type="date" name="start_date"
+                           value="<?= e($start) ?>" required>
+                </label>
+
+                <label>
+                    Deadline
+                    <input type="date" name="deadline"
+                           value="<?= e($deadline) ?>" required>
+                </label>
+            </div>
+
+            <button>Create project</button>
+        </form>
+    </div>
 </details>
+
+<?php if ($projects): ?>
+
+    <p class="project-count"><?= count($projects) ?> projects</p>
+
+    <div class="project-list">
+        <?php foreach ($projects as $project): ?>
+
+            <a class="project-item" href="project.php?id=<?= (int) $project['id'] ?>">
+
+
+                <div class="project-info">
+                    <h2><?= e($project['name']) ?></h2>
+
+                    <p>
+                        <?= date('d M Y', strtotime($project['start_date'])) ?>
+                        &ndash;
+                        <?= date('d M Y', strtotime($project['deadline'])) ?>
+                    </p>
+                </div>
+
+                <?php if (is_manager($project)): ?>
+                    <span class="project-role manager-role">Manager</span>
+                <?php else: ?>
+                    <span class="project-role member-role">Member</span>
+                <?php endif; ?>
+
+                <span class="project-arrow">&rsaquo;</span>
+
+            </a>
+
+        <?php endforeach; ?>
+    </div>
+
+<?php else: ?>
+
+    <div class="projects-empty">
+        <h2>No projects yet</h2>
+        <p>Create your first project or ask a manager to add your username.</p>
+    </div>
+
+<?php endif; ?>
+
 <?php page_bottom(); ?>
