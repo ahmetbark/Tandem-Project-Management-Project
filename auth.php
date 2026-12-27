@@ -60,13 +60,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 if ($register) {
-    $title = 'Create an account';
+    $title = 'Create an Account';
     $passwordMode = 'new-password';
     $button = 'Register';
 } else {
-    $title = 'Log in';
+    $title = 'Log In';
     $passwordMode = 'current-password';
-    $button = 'Log in';
+    $button = 'Log In';
 }
 page_top($title);
 ?>
@@ -80,14 +80,14 @@ page_top($title);
     <label>Username <input name="username" maxlength="30" value="<?= e($username ?? '') ?>" autocomplete="username" required></label>
     <label>Password <input type="password" name="password" autocomplete="<?= $passwordMode ?>" required></label>
     <?php if ($register): ?>
-        <label>Confirm password <input type="password" name="confirm_password" autocomplete="new-password" required></label>
+        <label>Confirm Password <input type="password" name="confirm_password" autocomplete="new-password" required></label>
         <small>Username: 3–30 letters (a-z), numbers or underscores. Password: at least 8 characters.</small>
     <?php endif; ?>
     <button><?= $button ?></button>
 </form>
 <?php if ($register): ?>
-    <p><a href="auth.php">Log in</a></p>
+    <p><a href="auth.php">Log In</a></p>
 <?php else: ?>
-    <p><a href="auth.php?mode=register">Create an account</a></p>
+    <p><a href="auth.php?mode=register">Create an Account</a></p>
 <?php endif; ?>
 <?php page_bottom(); ?>
