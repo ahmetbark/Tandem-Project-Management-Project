@@ -11,6 +11,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON group5.* TO 'abc'@'localhost';
 ```
 
 5. Visit http://localhost/group5/ and open Campus Film Night. The manager is abc. Members are ahmet, ceren, talia, alp and rana. Each demo password is abc. New accounts need at least eight characters.
-6. Sign in as ahmet and upload a PDF, JPG or PNG up to 5 MB to Design poster. Review it as abc. Approval and task completion are separate. Each installation has its own database and uploads.
+6. Sign in as ahmet and upload a PDF, JPG, PNG or ZIP up to 50 MB to Design poster. Review it as abc. Approval and task completion are separate. Each installation has its own database and uploads.
 
 Use only on a local classroom server. The demo passwords are public.

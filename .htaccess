@@ -3,6 +3,6 @@
 </FilesMatch>
 
 <IfModule php_module>
-    php_value upload_max_filesize 5M
-    php_value post_max_size 8M
+    php_value upload_max_filesize 50M
+    php_value post_max_size 55M
 </IfModule>

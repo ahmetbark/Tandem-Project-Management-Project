@@ -95,24 +95,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($title === '' || strlen($title) > 150) {
             $error = 'Enter a title up to 150 characters.';
         } elseif ($file && $file['error'] === UPLOAD_ERR_INI_SIZE) {
-            $error = 'File size must not exceed 5 MB.';
+            $error = 'File size must not exceed 50 MB.';
         } elseif (!$file || $file['error'] !== UPLOAD_ERR_OK) {
             $error = 'Choose a file to upload.';
-        } elseif ($file['size'] > 5 * 1024 * 1024) {
-            $error = 'File size must not exceed 5 MB.';
+        } elseif ($file['size'] > 50 * 1024 * 1024) {
+            $error = 'File size must not exceed 50 MB.';
         } else {
             $types = [
                 'pdf' => ['application/pdf'],
                 'jpg' => ['image/jpeg'],
                 'jpeg' => ['image/jpeg'],
                 'png' => ['image/png'],
+                'zip' => ['application/zip', 'application/x-zip-compressed'],
             ];
 
             $extension = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             $mime = mime_content_type($file['tmp_name']);
 
             if (!isset($types[$extension]) || !in_array($mime, $types[$extension], true)) {
-                $error = 'Only PDF, JPG and PNG files are allowed.';
+                $error = 'Only PDF, JPG, PNG and ZIP files are allowed.';
             }
         }
 
@@ -243,8 +244,8 @@ page_top('Deliverables', $project);
             </label>
 
             <label>
-                File (PDF, JPG or PNG, up to 5 MB)
-                <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+                File (PDF, JPG, PNG or ZIP, up to 50 MB)
+                <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.zip" required>
             </label>
 
             <button>Upload</button>
